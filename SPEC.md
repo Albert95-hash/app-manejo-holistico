@@ -950,11 +950,13 @@ Las etiquetas se escriben acá con punto decimal; en pantalla llevan coma.
 - Copia de seguridad: exportar todos los datos a un archivo JSON e importarlo en otro dispositivo o en el mismo. La importación reemplaza los datos previa confirmación.
 - Exportar a CSV: tabla del plan, calendario, movimientos reales y resumen de monitoreo.
 - Importar la tabla de equivalencias EV desde CSV.
+- Los CSV usan el formato de Excel en español: separador punto y coma, coma decimal y codificación UTF-8 con BOM. Al importar se acepta punto o coma decimal.
+- Cada dispositivo tiene sus propios datos: la v1 no sincroniza (sección 9). Para pasar los datos de la tablet a un teléfono se exporta la copia en uno y se importa en el otro, lo que reemplaza los datos del segundo.
 - Ningún borrado es definitivo sin confirmación.
 
 ### 8.3 Uso en el campo
 
-- Diseñada primero para teléfono en vertical; debe aprovechar la tablet en horizontal (el calendario, sobre todo).
+- Diseñada para tablet Android (horizontal y vertical) y teléfono Android en vertical; la tablet aprovecha el ancho, sobre todo en el calendario.
 - Áreas táctiles de 48 px como mínimo. Contraste alto, legible al sol. Tema claro por defecto.
 - Registrar un movimiento del rodeo debe llevar tres toques como máximo desde Hoy.
 - Idioma: español (Argentina). Coma decimal y fechas `dd/mm/aaaa` en pantalla.
@@ -963,7 +965,7 @@ Las etiquetas se escriben acá con punto decimal; en pantalla llevan coma.
 ### 8.4 Calidad
 
 - Pruebas unitarias del motor de cálculo con todos los casos de la sección 7.
-- Navegadores: Chrome para Android y Safari para iOS en sus versiones actuales.
+- Dispositivos (v1.1): solo Android. Una tablet Lenovo Tab (uso principal, sobre todo en horizontal) y teléfonos Android. Navegador: Chrome para Android en su versión actual. No hay versión para PC ni para iOS.
 - Con 100 potreros y 3 años de registros, cualquier pantalla debe abrir en menos de 1 segundo en un teléfono de gama media.
 
 ---

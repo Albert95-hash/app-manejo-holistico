@@ -1,7 +1,8 @@
 # HOLOS
 
-App de manejo holístico del pastoreo y monitoreo ambiental (método Savory). Hoy el repo contiene
-solo el **motor de cálculo**: funciones puras en TypeScript, sin interfaz ni base de datos.
+App de manejo holístico del pastoreo y monitoreo ambiental (método Savory), para tablet y teléfonos
+Android (Chrome). Hoy el repo contiene el **motor de cálculo** (funciones puras en TypeScript) y la
+**capa de datos** (base local IndexedDB con Dexie, copias de seguridad y CSV). Todavía no hay interfaz.
 
 ## Fuente de verdad
 
@@ -33,6 +34,10 @@ para qué sirve.
   `alertas` (AL), más `tipos.ts` (modelo de datos, SPEC 5) e `index.ts`.
 - `tests/` — un test por caso de la sección 7 (`TC-xx` en el nombre), con los datos de 7.1 en
   `tests/datos.ts`. `tests/reglasSinCaso.test.ts` cubre reglas que la sección 7 no prueba.
+- `src/datos/` — base local (`db.ts`, una tabla por entidad de SPEC 5), operaciones comunes con borrado
+  lógico (`registros.ts`), reglas de guardado de SPEC 3 (`reglasGuardado.ts`), datos iniciales, copia
+  de seguridad JSON, CSV y almacenamiento persistente. Tests en `tests/datos/` con una IndexedDB en
+  memoria (`fake-indexeddb`).
 - `docs/discrepancias.md` — diferencias, interpretaciones y faltantes respecto del SPEC.
 
 ## Convenciones
@@ -40,7 +45,8 @@ para qué sirve.
 - Cada función del motor lleva un comentario que cita el ID de su regla (`CM-09`, `PA-05`,
   `AL-03`…). Cada test cita su `TC-xx` y las reglas que cubre.
 - El motor es puro: sin fecha actual implícita (`ahora` se pasa como parámetro), sin UUID, sin
-  acceso a disco ni red.
+  acceso a disco ni red. La capa de datos sí guarda, pero recibe un `Reloj` para poder probarla.
+- Si el esquema de la base cambia, se agrega una versión nueva en `db.ts`; nunca se edita una existente.
 - Cálculos con precisión completa; solo se redondea donde una regla lo indica. Comparaciones con
   `EPS = 1e-9`.
 - Fechas ISO `YYYY-MM-DD`; un instante es `{ fecha, turno }` con turno `AM` o `PM`.

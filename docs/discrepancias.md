@@ -49,7 +49,19 @@ autor quedan en la sección 11 del SPEC.
 |---|---|---|---|
 | I-10 | RG-01 | Si el rodeo vuelve a un potrero que ya pastoreó en esta vuelta, se vincula con su período de la vuelta siguiente y todo lo del medio queda "salteado". | Así, con la propuesta de replanificar. Conviene revisarlo cuando haya pantallas para probarlo. |
 
-## 5. Fuera del motor (no implementado a propósito)
+## 5. Decisiones de la capa de datos (`src/datos/`)
+
+Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar el motor.
+
+| ID | Tema | Qué se hizo |
+|---|---|---|
+| DT-01 | Nombres de potrero repetidos (SPEC 3.1) | Se comparan sin distinguir mayúsculas, tildes ni espacios de más (misma normalización que MO-02): "Discordia" y " discordia" son el mismo nombre. |
+| DT-02 | Copia de seguridad (SPEC 8.2) | Incluye los registros borrados lógicamente, para poder restaurarlos después. Las fotos van dentro del JSON (base64). Importar es todo o nada. |
+| DT-03 | Activar un plan con otro activo en la célula (SPEC 5.3) | Se rechaza con un mensaje; el productor finaliza el anterior primero. |
+| DT-04 | `url_teselas` inicial (SPEC 5.6) | Vacía: se define cuando se haga el mapa. |
+| DT-05 | Formato CSV (SPEC 8.2) | Excel en español: punto y coma, coma decimal, BOM. Agregado al SPEC 8.2. |
+
+## 6. Fuera del motor (no implementado a propósito)
 
 Partes de reglas que son de persistencia o de interfaz:
 
