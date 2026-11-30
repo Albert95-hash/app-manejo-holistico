@@ -172,4 +172,18 @@ describe('7.4 Plan cerrado', () => {
       'equilibrado', 'excedente', 'deficit', 'equilibrado',
     ])
   })
+
+  it('TC-49 (PC-12, AL-01) descanso entre selecciones con TR 120', () => {
+    const dos = calcularPlanCerrado({ potreros: potrerosC, selecciones: 2, dias_plan: CERRADO.dias, dias_reserva: 15, tr: 120 })
+    expect(dos.duracion_seleccion).toBe(108)
+    const f = (nombre: string) => dos.filas.find((x) => x.nombre === nombre)!
+    expect([f('2').recuperacion, f('7').recuperacion, f('12').recuperacion, f('mallin').recuperacion]).toEqual([101, 95, 107, null])
+    const al01 = dos.alertas.filter((a) => a.id === 'AL-01')
+    expect(al01).toHaveLength(17)
+    expect(al01.find((a) => a.potrero_id === '7')?.texto).toBe('Con este plan, 7 descansa 95 días y necesita 120.')
+
+    const una = calcularPlanCerrado({ potreros: potrerosC, selecciones: 1, dias_plan: CERRADO.dias, dias_reserva: 15, tr: 120 })
+    expect(una.filas.every((x) => x.recuperacion === null)).toBe(true)
+    expect(una.alertas.filter((a) => a.id === 'AL-01')).toEqual([])
+  })
 })

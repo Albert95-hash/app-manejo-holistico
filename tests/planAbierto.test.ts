@@ -5,7 +5,9 @@ import {
   calcularPlanAbierto,
   diasEntre,
   generarCalendarioAbierto,
+  inicioFaseLenta,
   recuperacionesReales,
+  replanificarAbierto,
   salidaPeriodo,
   type MovimientoCalculado,
   type ModoRecuperacion,
@@ -24,12 +26,12 @@ const fila = (r: typeof curso, nombre: string) => {
 const al = (r: typeof curso, id: string, nombre: string, caso: string) =>
   r.alertas.some((a) => a.id === id && a.potrero_id === nombre && a.datos.caso === caso)
 
-const calendario = (tramos: { fecha_desde: string; tasa: 'rapida' | 'lenta' | 'nula' }[] = []) =>
+const calendario = (vueltas_rapidas?: number) =>
   generarCalendarioAbierto({
     potreros: garantizada.filas,
     fecha_inicio: ABIERTO.inicio,
     fecha_fin: ABIERTO.fin,
-    tramos,
+    vueltas_rapidas,
   }).periodos
 
 describe('7.3 Plan abierto', () => {
@@ -133,7 +135,7 @@ describe('7.3 Plan abierto', () => {
     }
   })
 
-  it('TC-28 (CA-02) calendario en modo garantizada, tasa rápida', () => {
+  it('TC-28 (CA-02) calendario en modo garantizada, primera vuelta corta', () => {
     const esperado: [string, string, number, string][] = [
       ['discordia', '2026-11-01', 8, '2026-11-09'],
       ['pitranto', '2026-11-09', 5, '2026-11-14'],
@@ -161,23 +163,41 @@ describe('7.3 Plan abierto', () => {
     expect(diasEntre(salidaPeriodo(periodos[0]), { fecha: v2.fecha_entrada, turno: v2.turno_entrada })).toBe(80)
   })
 
-  it('TC-29 (PA-10, CA-02) tramo lenta desde 2026-11-20', () => {
-    const base = calendario()
-    const periodos = calendario([{ fecha_desde: '2026-11-20', tasa: 'lenta' }])
-    expect(periodos.slice(0, 3)).toEqual(base.slice(0, 3))
+  it('TC-29 (PA-10, CA-02) una vuelta corta (por defecto) y después vueltas largas', () => {
+    const periodos = calendario()
+    // Vuelta 2: tiempos máximos del modo garantizada.
     const esperado: [string, string, number, string][] = [
-      ['R.Ovejas 1', '2026-11-22', 13, '2026-12-05'],
-      ['P. Mosquetas', '2026-12-05', 16, '2026-12-21'],
-      ['P. Pasto (Tio)', '2026-12-21', 9, '2026-12-30'],
+      ['discordia', '2027-01-28', 16, '2027-02-13'],
+      ['pitranto', '2027-02-13', 10, '2027-02-23'],
+      ['chacrita', '2027-02-23', 15, '2027-03-10'],
+      ['R.Ovejas 1', '2027-03-10', 13, '2027-03-23'],
+      ['P. Mosquetas', '2027-03-23', 16, '2027-04-08'],
+      ['P. Pasto (Tio)', '2027-04-08', 9, '2027-04-17'],
+      ['P. Casa', '2027-04-17', 4, '2027-04-21'],
+      ['P. Compañero', '2027-04-21', 2, '2027-04-23'],
+      ['P. Pasto (victor)', '2027-04-23', 7, '2027-04-30'],
     ]
+    const v2 = periodos.slice(12)
+    expect(v2).toHaveLength(esperado.length)
     esperado.forEach(([nombre, entrada, dur, salida], i) => {
-      const p = periodos[i + 3]
-      expect([p.potrero_id, p.fecha_entrada, p.turno_entrada, p.duracion_dias, p.tasa_aplicada]).toEqual([nombre, entrada, 'AM', dur, 'lenta'])
+      const p = v2[i]
+      expect([p.potrero_id, p.fecha_entrada, p.turno_entrada, p.duracion_dias, p.vuelta, p.tasa_aplicada, p.recortado]).toEqual([
+        nombre, entrada, 'AM', dur, 2, 'lenta', false,
+      ])
       expect(salidaPeriodo(p)).toEqual({ fecha: salida, turno: 'AM' })
     })
+    expect(inicioFaseLenta(periodos)).toEqual({ fecha: '2027-01-28', turno: 'AM' })
+
+    // Con 0 vueltas cortas, todo el plan usa los tiempos máximos.
+    const largas = calendario(0)
+    expect(largas.slice(0, 3).map((p) => [p.potrero_id, p.fecha_entrada, p.duracion_dias, p.tasa_aplicada])).toEqual([
+      ['discordia', '2026-11-01', 16, 'lenta'],
+      ['pitranto', '2026-11-17', 10, 'lenta'],
+      ['chacrita', '2026-11-27', 15, 'lenta'],
+    ])
   })
 
-  it('TC-30 (PA-11, RG-04, AL-02) recuperación real de discordia', () => {
+  it('TC-30 (PA-11, RG-04, AL-02) el TR exigido depende de la vuelta en que empieza el descanso', () => {
     const mov = (potrero_id: string, e: string, s: string | null): MovimientoCalculado => ({
       potrero_id,
       periodo_pastoreo_id: null,
@@ -188,24 +208,49 @@ describe('7.3 Plan abierto', () => {
       ev_rodeo: 24.8,
       cabezas: 190,
     })
-    const movimientos = [
-      mov('discordia', '2026-11-01', '2026-11-08'),
-      mov('pitranto', '2026-11-08', '2027-01-02'),
-      mov('discordia', '2027-01-02', null),
-    ]
-    const base = { fecha_inicio: ABIERTO.inicio, fecha_fin: ABIERTO.fin, tr_min: 60, tr_max: 120 }
-
-    const rapida = recuperacionesReales(movimientos, { plan_abierto: base })
-    const r1 = rapida.recuperaciones.find((r) => r.potrero_id === 'discordia')!
+    const plan = {
+      tipo: 'abierto' as const,
+      fecha_inicio: ABIERTO.inicio,
+      fecha_fin: ABIERTO.fin,
+      tr_min: 60,
+      tr_max: 120,
+      inicio_fase_lenta: inicioFaseLenta(calendario()),
+    }
+    // Descanso que empieza en la vuelta corta: se exige TRmin.
+    const corta = recuperacionesReales(
+      [mov('discordia', '2026-11-01', '2026-11-08'), mov('pitranto', '2026-11-08', '2027-01-02'), mov('discordia', '2027-01-02', null)],
+      { plan },
+    )
+    const r1 = corta.recuperaciones.find((r) => r.potrero_id === 'discordia')!
     expect([r1.dias, r1.tr_exigido, r1.estado]).toEqual([55, 60, 'no_cumple'])
-    expect(rapida.alertas.map((a) => [a.id, a.potrero_id])).toEqual([['AL-02', 'discordia']])
+    expect(corta.alertas.map((a) => [a.id, a.potrero_id])).toEqual([['AL-02', 'discordia']])
 
-    const lenta = recuperacionesReales(movimientos, {
-      plan_abierto: { ...base, tramos: [{ fecha_desde: '2026-12-01', tasa: 'lenta' }] },
+    // Descanso que empieza en la vuelta larga (desde 2027-01-28): se exige TRmax.
+    const larga = recuperacionesReales(
+      [mov('discordia', '2027-01-28', '2027-02-13'), mov('pitranto', '2027-02-13', '2027-04-20'), mov('discordia', '2027-04-20', null)],
+      { plan },
+    )
+    const r2 = larga.recuperaciones.find((r) => r.potrero_id === 'discordia')!
+    expect([r2.dias, r2.tr_exigido, r2.estado]).toEqual([66, 120, 'no_cumple'])
+    expect(larga.alertas.map((a) => [a.id, a.potrero_id])).toEqual([['AL-02', 'discordia']])
+  })
+
+  it('TC-32 (PA-10, CA-06) por sequía se replanifica desde 2026-12-07 sin más vueltas cortas', () => {
+    const r = replanificarAbierto({
+      potreros: garantizada.filas,
+      fecha_inicio: ABIERTO.inicio,
+      fecha_fin: ABIERTO.fin,
+      vueltas_rapidas: 0,
+      periodos: calendario(),
+      desde: { fecha: '2026-12-07', turno: 'AM' },
+      version_calendario: 1,
     })
-    const r2 = lenta.recuperaciones.find((r) => r.potrero_id === 'discordia')!
-    expect([r2.dias, r2.tr_exigido, r2.estado]).toEqual([55, 120, 'no_cumple'])
-    expect(lenta.alertas.map((a) => [a.id, a.potrero_id])).toEqual([['AL-02', 'discordia']])
+    expect(r.nuevos.slice(0, 2).map((p) => [p.potrero_id, p.fecha_entrada, p.duracion_dias, p.vuelta, p.tasa_aplicada])).toEqual([
+      ['P. Pasto (Tio)', '2026-12-07', 9, 1, 'lenta'],
+      ['P. Casa', '2026-12-16', 4, 1, 'lenta'],
+    ])
+    // Los cinco primeros períodos (hasta P. Mosquetas) se conservan.
+    expect(r.periodos.filter((p) => p.vigente && p.version === 1)).toHaveLength(5)
   })
 
   it('TC-31 (PA-02) un solo potrero incluido → error de validación', () => {

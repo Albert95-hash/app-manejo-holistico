@@ -2,8 +2,8 @@
 
 import { alertaAL02 } from './alertas'
 import { eventoQueBloquea } from './calendario'
-import { EPS, ErrorValidacion, compararInstantes, diasEntre, fechaADia, instanteAMedios, sumarDiasAFecha } from './comunes'
-import { tasaVigente, trExigido, trVigente } from './planAbierto'
+import { EPS, ErrorValidacion, compararInstantes, diasEntre, fechaADia, instanteAMedios, sumarDias, sumarDiasAFecha } from './comunes'
+import { trExigido } from './planAbierto'
 import type {
   Alerta,
   EventoEntrada,
@@ -12,7 +12,6 @@ import type {
   MovimientoCalculado,
   PeriodoCalculado,
   PeriodoRecuperacion,
-  TramoEntrada,
 } from './tipos'
 
 const entradaDe = (m: Pick<MovimientoCalculado, 'fecha_entrada' | 'turno_entrada'>): Instante => ({
@@ -41,13 +40,47 @@ export interface ResultadoRegistrarEntrada {
   nuevo: MovimientoCalculado
   /** Movimiento que se cerró, si había uno abierto. */
   cerrado: MovimientoCalculado | null
+  /** Períodos que esta entrada dejó salteados (RG-01, v1.1). */
+  salteados: PeriodoCalculado[]
+  /** True si la entrada no sigue el plan (salteó potreros o quedó sin vínculo): se propone replanificar. */
+  fuera_de_orden: boolean
+  /** Salida prevista del potrero: entrada real + duración del período vinculado. Null sin vínculo. */
+  salida_prevista: Instante | null
+}
+
+/** Ids de los períodos vinculados a algún movimiento real. */
+export function periodosRegistrados(movimientos: Pick<MovimientoCalculado, 'periodo_pastoreo_id'>[]): Set<string> {
+  return new Set(movimientos.map((m) => m.periodo_pastoreo_id).filter((id): id is string => id !== null))
 }
 
 /**
- * RG-01 — Movimiento real: registrar una entrada en el instante E cierra el movimiento abierto de
- * la célula con salida E y crea uno nuevo abierto. Si el potrero coincide con el del próximo
- * período planificado vigente sin registrar, el movimiento se vincula a ese período; si no,
- * queda sin vínculo ("no planificado").
+ * RG-01 (v1.1) — Períodos salteados: los vigentes sin registrar cuya entrada planificada es anterior
+ * a la del último período vinculado a un movimiento real. No se guardan: se calculan.
+ */
+export function periodosSalteados(movimientos: MovimientoCalculado[], periodos: PeriodoCalculado[]): PeriodoCalculado[] {
+  const registrados = periodosRegistrados(movimientos)
+  let frontera: number | null = null
+  for (const p of periodos) {
+    if (p.vigente && p.id !== undefined && registrados.has(p.id)) {
+      const e = instanteAMedios(entradaPeriodo(p))
+      if (frontera === null || e > frontera) frontera = e
+    }
+  }
+  if (frontera === null) return []
+  const limite = frontera
+  return periodos.filter(
+    (p) => p.vigente && !(p.id !== undefined && registrados.has(p.id)) && instanteAMedios(entradaPeriodo(p)) < limite,
+  )
+}
+
+/**
+ * RG-01 (v1.1) — Movimiento real: registrar una entrada a un potrero en el instante E cierra el
+ * movimiento abierto de la célula con salida E y crea uno nuevo abierto. El movimiento se vincula
+ * con el próximo período planificado vigente y sin registrar **de ese mismo potrero**; los períodos
+ * sin registrar que quedan antes se marcan "salteados" (su descanso sigue sumando desde su última
+ * salida real, RG-04). Si el potrero no tiene período pendiente, queda sin vínculo ("no
+ * planificado"). Si la entrada no sigue el plan, se propone replanificar (CA-06) desde la salida
+ * prevista.
  */
 export function registrarEntrada(
   movimientos: MovimientoCalculado[],
@@ -68,15 +101,16 @@ export function registrarEntrada(
     return cerrado
   })
 
-  const registrados = new Set(movimientos.map((m) => m.periodo_pastoreo_id).filter((id): id is string => id !== null))
-  const proximo = periodos
+  const registrados = periodosRegistrados(movimientos)
+  const pendientes = periodos
     .filter((p) => p.vigente && p.id !== undefined && !registrados.has(p.id))
-    .sort((a, b) => compararInstantes(entradaPeriodo(a), entradaPeriodo(b)))[0]
+    .sort((a, b) => compararInstantes(entradaPeriodo(a), entradaPeriodo(b)))
+  const vinculo = pendientes.find((p) => p.potrero_id === entrada.potrero_id) ?? null
 
   const nuevo: MovimientoCalculado = {
     ...(entrada.id !== undefined ? { id: entrada.id } : {}),
     potrero_id: entrada.potrero_id,
-    periodo_pastoreo_id: proximo && proximo.potrero_id === entrada.potrero_id ? (proximo.id as string) : null,
+    periodo_pastoreo_id: vinculo ? (vinculo.id as string) : null,
     fecha_entrada: entrada.instante.fecha,
     turno_entrada: entrada.instante.turno,
     fecha_salida: null,
@@ -85,7 +119,17 @@ export function registrarEntrada(
     cabezas: entrada.cabezas,
     observaciones: entrada.observaciones ?? null,
   }
-  return { movimientos: [...actualizados, nuevo], nuevo, cerrado }
+  const todos = [...actualizados, nuevo]
+  const salteadosAntes = new Set(periodosSalteados(movimientos, periodos))
+  const salteados = periodosSalteados(todos, periodos).filter((p) => !salteadosAntes.has(p))
+  return {
+    movimientos: todos,
+    nuevo,
+    cerrado,
+    salteados,
+    fuera_de_orden: vinculo === null || salteados.length > 0,
+    salida_prevista: vinculo ? sumarDias(entrada.instante, vinculo.duracion_dias) : null,
+  }
 }
 
 /** RG-02 — Días reales: dias(entrada, salida). Para el movimiento abierto, la salida es `ahora`. */
@@ -110,12 +154,29 @@ export function desvio(movimiento: MovimientoCalculado, periodo: PeriodoCalculad
   }
 }
 
-export interface PlanAbiertoRecuperacion {
-  fecha_inicio: Fecha
-  fecha_fin: Fecha
-  tr_min: number
-  tr_max: number
-  tramos?: TramoEntrada[]
+/** Plan activo tal como lo usa el control de descansos (RG-04, RG-06). */
+export type PlanRecuperacion =
+  | {
+      tipo: 'abierto'
+      fecha_inicio: Fecha
+      fecha_fin: Fecha
+      tr_min: number
+      tr_max: number
+      /** PA-10: inicio de la primera vuelta larga del calendario vigente (`inicioFaseLenta`). */
+      inicio_fase_lenta?: Instante | null
+    }
+  | {
+      tipo: 'cerrado'
+      fecha_inicio: Fecha
+      fecha_fin: Fecha
+      dias_reserva?: number
+      /** PC-12: descanso exigido (el TR máximo). */
+      tr: number
+    }
+
+/** PA-11 / PC-12 — TR exigido a un descanso que empieza en `desde`, según el plan. */
+export function trExigidoPlan(plan: PlanRecuperacion, desde: Instante): number {
+  return plan.tipo === 'abierto' ? trExigido(plan.inicio_fase_lenta ?? null, desde, plan.tr_min, plan.tr_max) : plan.tr
 }
 
 export interface ResultadoRecuperaciones {
@@ -127,25 +188,30 @@ export interface ResultadoRecuperaciones {
 /**
  * RG-04 — Recuperación real: para dos movimientos consecutivos en el mismo potrero,
  * recuperacion = dias(salida_anterior, entrada_siguiente). Si la entrada siguiente cae dentro de un
- * plan abierto (aunque la salida sea anterior a su inicio) y recuperacion < TR exigido (PA-11) se emite AL-02. Para el último pastoreo, la recuperación en
- * curso es dias(salida, ahora).
+ * plan (aunque la salida sea anterior a su inicio) y recuperacion < TR exigido (PA-11 en plan
+ * abierto, PC-12 en plan cerrado) se emite AL-02. Para el último pastoreo, la recuperación en curso
+ * es dias(salida, ahora). Si se saltea un potrero, su descanso sigue sumando hasta la próxima
+ * entrada real.
  */
 export function recuperacionesReales(
   movimientos: MovimientoCalculado[],
-  opciones: { ahora?: Instante; plan_abierto?: PlanAbiertoRecuperacion | null; nombres?: Record<string, string> } = {},
+  opciones: { ahora?: Instante; plan?: PlanRecuperacion | null; nombres?: Record<string, string> } = {},
 ): ResultadoRecuperaciones {
-  const plan = opciones.plan_abierto ?? null
+  const plan = opciones.plan ?? null
   const recuperaciones: PeriodoRecuperacion[] = []
   const alertas: Alerta[] = []
   const porPotrero = new Map<string, MovimientoCalculado[]>()
   for (const m of [...movimientos].sort((a, b) => compararInstantes(entradaDe(a), entradaDe(b)))) {
     porPotrero.set(m.potrero_id, [...(porPotrero.get(m.potrero_id) ?? []), m])
   }
-  // RG-04 (v1.1): se controla si la entrada siguiente cae dentro del plan abierto.
-  const enPlan = (hasta: Instante): boolean =>
-    plan !== null &&
-    fechaADia(hasta.fecha) >= fechaADia(plan.fecha_inicio) &&
-    instanteAMedios(hasta) < instanteAMedios({ fecha: sumarDiasAFecha(plan.fecha_fin, 1), turno: 'AM' })
+  const enPlan = (hasta: Instante): boolean => {
+    if (plan === null) return false
+    const ultimoDia = plan.tipo === 'cerrado' ? sumarDiasAFecha(plan.fecha_fin, plan.dias_reserva ?? 0) : plan.fecha_fin
+    return (
+      fechaADia(hasta.fecha) >= fechaADia(plan.fecha_inicio) &&
+      instanteAMedios(hasta) < instanteAMedios({ fecha: sumarDiasAFecha(ultimoDia, 1), turno: 'AM' })
+    )
+  }
 
   for (const [potrero_id, lista] of porPotrero) {
     lista.forEach((mov, i) => {
@@ -155,7 +221,7 @@ export function recuperacionesReales(
       const hasta = siguiente ? entradaDe(siguiente) : (opciones.ahora ?? null)
       if (!hasta) return
       const dias = diasEntre(desde, hasta)
-      const tr = plan !== null && enPlan(hasta) ? trExigido(plan.tramos ?? [], desde, hasta, plan.tr_min, plan.tr_max) : null
+      const tr = plan !== null && enPlan(hasta) ? trExigidoPlan(plan, desde) : null
       if (!siguiente) {
         recuperaciones.push({ potrero_id, origen: 'real', desde, hasta: null, dias, tr_exigido: tr, estado: 'en_curso' })
         return
@@ -212,7 +278,7 @@ export type EstadoPotrero =
   | 'bloqueado'
 
 export type PlanActivoEstado =
-  | { tipo: 'abierto'; potrero_ids: string[]; tr_min: number; tr_max: number; tramos?: TramoEntrada[] }
+  | { tipo: 'abierto'; potrero_ids: string[]; tr_min: number; tr_max: number; inicio_fase_lenta?: Instante | null }
   | { tipo: 'cerrado'; potrero_ids: string[]; periodos: Pick<PeriodoCalculado, 'potrero_id' | 'vigente'>[] }
 
 export interface ContextoEstadoPotrero {
@@ -229,7 +295,7 @@ export interface ResultadoEstadoPotrero {
   estado: EstadoPotrero
   /** dias(salida, ahora) del último pastoreo cerrado; null si nunca fue pastoreado. */
   dias_descanso: number | null
-  /** TR vigente (plan abierto). */
+  /** TR exigido al descanso en curso (plan abierto, PA-11). */
   tr_vigente: number | null
   /** dias / TR, solo en `en_recuperacion`. */
   avance: number | null
@@ -246,7 +312,9 @@ export function estadoPotrero(c: ContextoEstadoPotrero): ResultadoEstadoPotrero 
   }
   const dias_descanso = ultimaSalida ? diasEntre(ultimaSalida, c.ahora) : null
   const tr_vigente =
-    c.plan?.tipo === 'abierto' ? trVigente(tasaVigente(c.plan.tramos ?? [], c.ahora.fecha), c.plan.tr_min, c.plan.tr_max) : null
+    c.plan?.tipo === 'abierto' && ultimaSalida !== null
+      ? trExigido(c.plan.inicio_fase_lenta ?? null, ultimaSalida, c.plan.tr_min, c.plan.tr_max)
+      : null
   const resultado = (estado: EstadoPotrero, avance: number | null = null): ResultadoEstadoPotrero => ({
     estado,
     dias_descanso,

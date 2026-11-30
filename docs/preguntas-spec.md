@@ -243,3 +243,26 @@ Cuando el productor prueba otra fecha de salida, ¿qué tiene que mostrar la app
   confirma.
 - **B.** Lo de A y, además, cargar **kilos de pasto por hectárea también en el plan abierto**, para
   poder decir si alcanza. Es un dato más que el productor tiene que medir o estimar en cada potrero.
+
+---
+
+## Respuestas de la segunda ronda (30/11/2026)
+
+| # | Respuesta | Estado |
+|---|---|---|
+| 2.1 | A: el productor elige cuántas vueltas cortas hay (por defecto 1); las demás son largas. | Aplicada (PA-10). Se quitó "sin crecimiento" del plan abierto. |
+| 2.2 | Todo OK (salteado, comparar con el turno del potrero, proponer replanificar) y A (reordenar y ver al instante). | Aplicada (RG-01, CA-06) |
+| 2.3 | A: el plan cerrado controla que cada potrero descanse el tiempo máximo. Una sola pasada por defecto; se pueden elegir 2 o más. Es el mismo para todos los potreros: el tiempo sin animales durante el plan cerrado, para evitar sobrepastoreo en invierno. | Aplicada (PC-12) |
+| 2.4 | A. | Aplicada (CA-07) |
+
+## Tercera ronda (una sola pregunta)
+
+### 3.1 Descanso que empieza en una vuelta corta y termina en una larga
+
+Ejemplo: puesto palma se pastorea al final de la primera vuelta (corta) y vuelve a recibir animales
+en la segunda vuelta (larga). ¿Contra qué tiempo se mide ese descanso?
+
+- **A (recomendada, es lo que hace hoy la app).** Contra el de la vuelta en que el potrero se
+  pastoreó: si salió en una vuelta corta, tiene que descansar 60; si salió en una larga, 120.
+- **B.** Contra el de la vuelta en que vuelve a entrar: si vuelve en una vuelta larga, tiene que
+  haber descansado 120.

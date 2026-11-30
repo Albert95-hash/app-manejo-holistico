@@ -1,6 +1,15 @@
 // SPEC 7.7 — Mapa: TC-70 a TC-79.
 import { describe, expect, it } from 'vitest'
-import { calcularPlanAbierto, calcularPlanCerrado, etiquetaPotrero, tasaVigente, type ModoRecuperacion, type TasaCrecimiento } from '../src/motor'
+import {
+  calcularPlanAbierto,
+  calcularPlanCerrado,
+  etiquetaPotrero,
+  generarCalendarioAbierto,
+  inicioFaseLenta,
+  tasaEnInstante,
+  type ModoRecuperacion,
+  type TasaCrecimiento,
+} from '../src/motor'
 import { ABIERTO, CERRADO, potrerosA, potrerosC } from './datos'
 
 function abierto(nombre: string, modo: ModoRecuperacion, tasa?: TasaCrecimiento, manual: { tp_min_manual?: number } = {}) {
@@ -33,8 +42,12 @@ describe('7.7 Mapa', () => {
     expect(abierto('P. Compañero', 'curso').texto).toBe('P. Compañero · 0.50 ha · 0.5–1 d')
   })
 
-  it('TC-74 (MP-01) tasa vigente lenta, discordia: se resalta el 16', () => {
-    const tasa = tasaVigente([{ fecha_desde: '2026-11-20', tasa: 'lenta' }], '2026-12-01')
+  it('TC-74 (MP-01) en la vuelta larga, discordia: se resalta el 16', () => {
+    const filas = calcularPlanAbierto({ potreros: potrerosA, tr_min: ABIERTO.tr_min, tr_max: ABIERTO.tr_max }).filas
+    const cal = generarCalendarioAbierto({ potreros: filas, fecha_inicio: ABIERTO.inicio, fecha_fin: ABIERTO.fin }).periodos
+    expect(tasaEnInstante(inicioFaseLenta(cal), { fecha: '2026-12-01', turno: 'AM' })).toBe('rapida')
+    const tasa = tasaEnInstante(inicioFaseLenta(cal), { fecha: '2027-02-15', turno: 'AM' })
+    expect(tasa).toBe('lenta')
     const e = abierto('discordia', 'garantizada', tasa)
     expect(e.texto).toBe('discordia · 7.00 ha · 8–16 d')
     expect([e.resaltado, e.valor_resaltado]).toEqual(['max', '16'])

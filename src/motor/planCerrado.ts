@@ -1,6 +1,6 @@
-// Plan cerrado (SPEC 4.3): PC-01 a PC-11.
+// Plan cerrado (SPEC 4.3): PC-01 a PC-12.
 
-import { alertaAL03, alertaAL04, alertaAL05, alertaAL07, alertasAL06 } from './alertas'
+import { alertaAL01, alertaAL03, alertaAL04, alertaAL05, alertaAL07, alertasAL06 } from './alertas'
 import { EPS, ErrorValidacion, evRodeoEnFecha, mesesPlan, redondearTP, type FilaComposicion } from './comunes'
 import type { Alerta, Fecha } from './tipos'
 
@@ -195,6 +195,8 @@ export interface PlanCerradoEntrada {
   dias_reserva?: number
   /** AL-06. Por defecto 3. */
   factor_disponibilidad_atipica?: number
+  /** PC-12: descanso exigido entre selecciones (el TR máximo). Opcional. */
+  tr?: number | null
 }
 
 export interface FilaPlanCerrado {
@@ -219,6 +221,8 @@ export interface FilaPlanCerrado {
   en_secuencia: boolean
   /** "sin pasto cargado" si DAT = 0. */
   aviso: string | null
+  /** PC-12: descanso previsto entre selecciones. Null con s = 1 o fuera de la secuencia. */
+  recuperacion: number | null
 }
 
 export interface ResultadoPlanCerrado {
@@ -239,6 +243,8 @@ export interface ResultadoPlanCerrado {
   suma_tp_total: number
   suma_tp_sel_calculado: number
   suma_tp_sel_redondeado: number
+  /** PC-12: duración de cada selección (Σ TPsel redondeados). */
+  duracion_seleccion: number
   /** Ordenadas por `orden` (CA-01). */
   filas: FilaPlanCerrado[]
   /** AL-05, AL-06 y AL-07. */
@@ -247,7 +253,16 @@ export interface ResultadoPlanCerrado {
 
 export const AVISO_SIN_PASTO = 'sin pasto cargado'
 
-/** PC-01 a PC-06 y PC-09 — Cálculo completo de la tabla del plan cerrado, con AL-05, AL-06 y AL-07. */
+/**
+ * PC-12 (v1.1) — Recuperación prevista entre selecciones: con s ≥ 2,
+ * R_i = duracion_seleccion − TPsel_i (valores redondeados), donde duracion_seleccion = Σ TPsel
+ * redondeados. Si R_i < TR (el TR máximo) se emite AL-01. Con s = 1 no hay descanso que controlar.
+ */
+export function recuperacionEntreSelecciones(duracionSeleccion: number, tpSel: number, selecciones: number): number | null {
+  return selecciones >= 2 ? duracionSeleccion - tpSel : null
+}
+
+/** PC-01 a PC-06, PC-09 y PC-12 — Cálculo completo de la tabla del plan cerrado, con AL-01, AL-05, AL-06 y AL-07. */
 export function calcularPlanCerrado(entrada: PlanCerradoEntrada): ResultadoPlanCerrado {
   const asignacion = entrada.asignacion ?? 20
   const selecciones = entrada.selecciones ?? 1
@@ -292,10 +307,21 @@ export function calcularPlanCerrado(entrada: PlanCerradoEntrada): ResultadoPlanC
       tp_sel: redondearTP(tp_sel),
       en_secuencia,
       aviso: en_secuencia ? null : AVISO_SIN_PASTO,
+      recuperacion: null,
     }
   })
 
   const suma_tp_sel_redondeado = filas.reduce((s, f) => s + f.tp_sel, 0)
+
+  // PC-12 — Descanso entre selecciones.
+  for (const f of filas) {
+    if (!f.en_secuencia) continue
+    f.recuperacion = recuperacionEntreSelecciones(suma_tp_sel_redondeado, f.tp_sel, selecciones)
+    if (f.recuperacion !== null && entrada.tr != null) {
+      const al01 = alertaAL01({ potrero_id: f.potrero_id, nombre: f.nombre, recuperacion: f.recuperacion, tr: entrada.tr })
+      if (al01) alertas.push(al01)
+    }
+  }
 
   // AL-05 — Potreros que quedarían recortados o sin entrar al encadenar las selecciones (CA-03).
   const recortados: string[] = []
@@ -331,6 +357,7 @@ export function calcularPlanCerrado(entrada: PlanCerradoEntrada): ResultadoPlanC
     suma_tp_total: filas.reduce((s, f) => s + f.tp_total, 0),
     suma_tp_sel_calculado: filas.reduce((s, f) => s + f.tp_sel_calculado, 0),
     suma_tp_sel_redondeado,
+    duracion_seleccion: suma_tp_sel_redondeado,
     filas,
     alertas,
   }

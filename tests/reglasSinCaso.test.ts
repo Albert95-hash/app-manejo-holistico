@@ -12,7 +12,6 @@ import {
   generarCalendarioAbierto,
   generarCalendarioCerrado,
   recuperacionesReales,
-  replanificarAbierto,
   salidaPeriodo,
   superficieCalculadaHa,
   superficiePotrero,
@@ -52,11 +51,12 @@ describe('Reglas sin caso en la sección 7', () => {
   })
 
   it('CA-02 el último período se recorta en fecha_fin + 1', () => {
-    const { periodos } = generarCalendarioAbierto(baseA)
+    // Con fin 2027-04-19, P. Casa entra el 2027-04-17 por 4 días y se recorta a 3.
+    const { periodos } = generarCalendarioAbierto({ ...baseA, fecha_fin: '2027-04-19' })
     const ultimo = periodos[periodos.length - 1]
-    expect(salidaPeriodo(ultimo)).toEqual({ fecha: '2027-04-30', turno: 'AM' })
-    expect(ultimo.recortado).toBe(true)
-    expect(periodos.reduce((s, p) => s + p.duracion_dias, 0)).toBe(180)
+    expect([ultimo.potrero_id, ultimo.duracion_dias, ultimo.recortado]).toEqual(['P. Casa', 3, true])
+    expect(salidaPeriodo(ultimo)).toEqual({ fecha: '2027-04-20', turno: 'AM' })
+    expect(periodos.reduce((s, p) => s + p.duracion_dias, 0)).toBe(170)
   })
 
   it('CA-02, CA-04, AL-09 potrero bloqueado se saltea sin consumir tiempo', () => {
@@ -73,12 +73,6 @@ describe('Reglas sin caso en la sección 7', () => {
     expect([periodos[0].potrero_id, periodos[0].fecha_entrada, periodos[0].turno_entrada, periodos[0].vuelta]).toEqual([
       'discordia', '2026-11-04', 'AM', 1,
     ])
-  })
-
-  it('CA-02, AL-08 tasa nula usa el TP máximo y avisa', () => {
-    const { periodos, alertas } = generarCalendarioAbierto({ ...baseA, tramos: [{ fecha_desde: ABIERTO.inicio, tasa: 'nula' }] })
-    expect([periodos[0].duracion_dias, periodos[0].tasa_aplicada]).toEqual([16, 'nula'])
-    expect(alertas.filter((a) => a.id === 'AL-08')).toHaveLength(1)
   })
 
   it('CA-03 los redondeos exceden los días: recorta el final y lista los potreros en AL-05', () => {
@@ -123,36 +117,6 @@ describe('Reglas sin caso en la sección 7', () => {
     expect(() => editarDuracion(periodos, 1, 6.3)).toThrow('múltiplo de 0.5')
   })
 
-  it('CA-06 cambiar la tasa replanifica desde esa fecha y conserva el período en curso', () => {
-    const original = generarCalendarioAbierto(baseA).periodos
-    const tramos = [{ fecha_desde: '2026-11-20', tasa: 'lenta' as const }]
-    const r = replanificarAbierto({ ...baseA, tramos, periodos: original, desde: { fecha: '2026-11-20', turno: 'AM' }, version_calendario: 1 })
-    expect(r.version_calendario).toBe(2)
-    const vigentes = r.periodos.filter((p) => p.vigente)
-    // Igual que generar de cero con el tramo (TC-29): chacrita conserva sus 8 días.
-    const directo = generarCalendarioAbierto({ ...baseA, tramos }).periodos
-    expect(vigentes.map((p) => [p.potrero_id, p.fecha_entrada, p.duracion_dias, p.vuelta])).toEqual(
-      directo.map((p) => [p.potrero_id, p.fecha_entrada, p.duracion_dias, p.vuelta]),
-    )
-    expect(vigentes.slice(0, 3).every((p) => p.version === 1)).toBe(true)
-    expect(r.nuevos.every((p) => p.version === 2)).toBe(true)
-    expect(r.nuevos[0].potrero_id).toBe('R.Ovejas 1')
-    // Los períodos reemplazados se conservan como no vigentes.
-    expect(r.periodos.filter((p) => !p.vigente)).toHaveLength(original.length - 3)
-  })
-
-  it('CA-06 con un movimiento real abierto, sigue desde el potrero siguiente al ocupado', () => {
-    const original = generarCalendarioAbierto(baseA).periodos
-    const r = replanificarAbierto({
-      ...baseA,
-      periodos: original,
-      desde: { fecha: '2026-11-20', turno: 'AM' },
-      version_calendario: 1,
-      potrero_movimiento_abierto: 'P. Mosquetas',
-    })
-    expect([r.nuevos[0].potrero_id, r.nuevos[0].fecha_entrada]).toEqual(['P. Pasto (Tio)', '2026-11-22'])
-  })
-
   const mov = (potrero_id: string, e: string, s: string | null): MovimientoCalculado => ({
     potrero_id,
     periodo_pastoreo_id: null,
@@ -195,12 +159,12 @@ describe('Reglas sin caso en la sección 7', () => {
 
   it('RG-04 (v1.1) un descanso que empieza antes del plan se controla si la nueva entrada cae dentro', () => {
     const movimientos = [mov('discordia', '2026-10-01', '2026-10-15'), mov('discordia', '2026-12-01', null)]
-    const plan = { fecha_inicio: ABIERTO.inicio, fecha_fin: ABIERTO.fin, tr_min: 60, tr_max: 120 }
-    const r = recuperacionesReales(movimientos, { plan_abierto: plan })
+    const plan = { tipo: 'abierto' as const, fecha_inicio: ABIERTO.inicio, fecha_fin: ABIERTO.fin, tr_min: 60, tr_max: 120 }
+    const r = recuperacionesReales(movimientos, { plan })
     expect([r.recuperaciones[0].dias, r.recuperaciones[0].tr_exigido, r.recuperaciones[0].estado]).toEqual([47, 60, 'no_cumple'])
     expect(r.alertas.map((a) => a.id)).toEqual(['AL-02'])
     // Si la nueva entrada cae después del fin del plan, no se exige TR.
-    const fuera = recuperacionesReales([mov('discordia', '2027-04-01', '2027-04-10'), mov('discordia', '2027-05-10', null)], { plan_abierto: plan })
+    const fuera = recuperacionesReales([mov('discordia', '2027-04-01', '2027-04-10'), mov('discordia', '2027-05-10', null)], { plan })
     expect([fuera.recuperaciones[0].tr_exigido, fuera.alertas.length]).toEqual([null, 0])
   })
 

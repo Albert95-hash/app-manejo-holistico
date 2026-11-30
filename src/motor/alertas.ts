@@ -5,7 +5,7 @@
 import { EPS, formatearNumero as n } from './comunes'
 import type { Alerta, Fecha } from './tipos'
 
-/** AL-01 — Recuperación prevista insuficiente (PA-08): R_i(TR) < TR. */
+/** AL-01 — Recuperación prevista insuficiente (PA-08, PC-12): R_i(TR) < TR. */
 export function alertaAL01(p: { potrero_id: string; nombre: string; recuperacion: number; tr: number }): Alerta | null {
   if (!(p.recuperacion < p.tr - EPS)) return null
   return {
@@ -114,17 +114,6 @@ export function alertaAL07(p: { potrero_id: string; nombre: string; tp_calculado
     texto: `${p.nombre} da para menos de un día.`,
     potrero_id: p.potrero_id,
     datos: { tp_calculado: p.tp_calculado, caso: p.caso ?? null },
-  }
-}
-
-/** AL-08 — Sin crecimiento en plan abierto (PA-10 tasa `nula`). */
-export function alertaAL08(tasa: string): Alerta | null {
-  if (tasa !== 'nula') return null
-  return {
-    id: 'AL-08',
-    nombre: 'Sin crecimiento en plan abierto',
-    texto: 'Sin crecimiento: evaluá pasar al plan cerrado.',
-    datos: {},
   }
 }
 

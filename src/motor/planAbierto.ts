@@ -1,8 +1,8 @@
 // Plan abierto (SPEC 4.2): PA-01 a PA-11.
 
-import { alertaAL01, alertaAL07, alertaAL08 } from './alertas'
-import { EPS, ErrorValidacion, diaAFecha, fechaADia, instanteAMedios, redondearTP } from './comunes'
-import type { Alerta, Fecha, Instante, ModoRecuperacion, TasaCrecimiento, TramoEntrada } from './tipos'
+import { alertaAL01, alertaAL07 } from './alertas'
+import { EPS, ErrorValidacion, instanteAMedios, redondearTP } from './comunes'
+import type { Alerta, Instante, ModoRecuperacion, PeriodoCalculado, TasaCrecimiento } from './tipos'
 
 /** PA-01 — Calidad ponderada: CP_i = sup_i × cal_i. */
 export function calidadPonderada(superficieHa: number, calidad: number): number {
@@ -69,42 +69,49 @@ export function indicadoresReferencia(tpMinCalculado: number, tpMaxCalculado: nu
   return { tp_total, sin_animales: diasDelPlan - tp_total, pct_pastoreo: (tp_total / diasDelPlan) * 100 }
 }
 
-/** PA-10 — Tasa vigente en una fecha: la del último tramo con fecha_desde ≤ fecha; sin tramos, `rapida`. */
-export function tasaVigente(tramos: TramoEntrada[], fecha: Fecha): TasaCrecimiento {
-  let vigente: TramoEntrada | null = null
-  for (const t of tramos) {
-    if (t.fecha_desde <= fecha && (vigente === null || t.fecha_desde >= vigente.fecha_desde)) vigente = t
-  }
-  return vigente ? vigente.tasa : 'rapida'
+/** PA-10 — Tasa de una vuelta: las primeras `vueltasRapidas` vueltas son `rapida`; las demás, `lenta`. */
+export function tasaDeVuelta(vuelta: number, vueltasRapidas = 1): TasaCrecimiento {
+  return vuelta <= vueltasRapidas ? 'rapida' : 'lenta'
 }
 
-/** PA-10 — TR vigente según la tasa: `rapida` → TRmin; `lenta` y `nula` → TRmax. */
+/** PA-10 — TR según la tasa: `rapida` → TRmin; `lenta` → TRmax. */
 export function trVigente(tasa: TasaCrecimiento, trMin: number, trMax: number): number {
   return tasa === 'rapida' ? trMin : trMax
 }
 
-/** PA-10 — TP que se usa según la tasa: `rapida` → TPmin; `lenta` y `nula` → TPmax (`nula` con AL-08). */
-export function tpVigente(tasa: TasaCrecimiento, tpMin: number, tpMax: number): { tp: number; alerta: Alerta | null } {
-  return { tp: tasa === 'rapida' ? tpMin : tpMax, alerta: alertaAL08(tasa) }
+/** PA-10 — TP que se usa según la tasa: `rapida` → TPmin; `lenta` → TPmax. */
+export function tpVigente(tasa: TasaCrecimiento, tpMin: number, tpMax: number): number {
+  return tasa === 'rapida' ? tpMin : tpMax
 }
 
 /**
- * PA-11 — TR exigido a un descanso: el mayor TR vigente entre las tasas que rigieron en algún
- * día del intervalo [desde, hasta). Si el intervalo es vacío se usa el día de `desde`.
+ * PA-10 — Inicio de la fase lenta: entrada del primer período vigente cuya tasa aplicada es `lenta`
+ * (la primera vuelta larga del calendario). Null si el calendario no tiene vueltas largas.
  */
-export function trExigido(tramos: TramoEntrada[], desde: Instante, hasta: Instante, trMin: number, trMax: number): number {
-  const primerDia = fechaADia(desde.fecha)
-  // Último día con alguna parte dentro del intervalo: el medio día anterior a `hasta`.
-  const ultimoDia = Math.max(primerDia, Math.floor((instanteAMedios(hasta) - 1) / 2))
-  let tr = trVigente(tasaVigente(tramos, desde.fecha), trMin, trMax)
-  for (const t of tramos) {
-    const d = fechaADia(t.fecha_desde)
-    if (d > primerDia && d <= ultimoDia) {
-      // La tasa de ese día puede no ser la de este tramo si otro empieza el mismo día.
-      tr = Math.max(tr, trVigente(tasaVigente(tramos, diaAFecha(d)), trMin, trMax))
-    }
+export function inicioFaseLenta(
+  periodos: Pick<PeriodoCalculado, 'vigente' | 'tasa_aplicada' | 'fecha_entrada' | 'turno_entrada'>[],
+): Instante | null {
+  let inicio: Instante | null = null
+  for (const p of periodos) {
+    if (!p.vigente || p.tasa_aplicada !== 'lenta') continue
+    const i: Instante = { fecha: p.fecha_entrada, turno: p.turno_entrada }
+    if (inicio === null || instanteAMedios(i) < instanteAMedios(inicio)) inicio = i
   }
-  return tr
+  return inicio
+}
+
+/** PA-10 — Tasa vigente en un instante: `lenta` desde el inicio de la fase lenta; antes, `rapida`. */
+export function tasaEnInstante(inicioLenta: Instante | null, instante: Instante): TasaCrecimiento {
+  return inicioLenta !== null && instanteAMedios(instante) >= instanteAMedios(inicioLenta) ? 'lenta' : 'rapida'
+}
+
+/**
+ * PA-11 (v1.1) — TR exigido a un descanso del plan abierto: el TR de la tasa vigente cuando empieza
+ * el descanso (la salida del potrero). Un descanso que empieza en una vuelta corta se mide contra
+ * TRmin; uno que empieza en una vuelta larga, contra TRmax.
+ */
+export function trExigido(inicioLenta: Instante | null, desde: Instante, trMin: number, trMax: number): number {
+  return trVigente(tasaEnInstante(inicioLenta, desde), trMin, trMax)
 }
 
 // ---------- Cálculo completo del plan ----------

@@ -52,7 +52,7 @@ Alcance de la v1: un campo, una célula, un rodeo. El modelo de datos ya contemp
 | Calidad relativa | Puntaje subjetivo de 1 a 10 que el productor asigna a cada potrero en el plan abierto; 10 es el mejor. Estima cuánto rodeo puede sostener el potrero por hectárea. |
 | Calidad ponderada | Superficie × calidad relativa. |
 | Factor relativo | Calidad ponderada del potrero dividida por la calidad ponderada promedio. 1 = potrero promedio. |
-| Tasa de crecimiento | Estado del pasto que carga el productor: `rapida`, `lenta` o `nula`. Decide si se usa el TP mínimo o el máximo. |
+| Vuelta corta / vuelta larga | En el plan abierto, las primeras vueltas son cortas (se usa el TP mínimo y cada potrero descansa TRmin) y las siguientes largas (TP máximo, descanso TRmax). El productor elige cuántas vueltas cortas hay (por defecto 1). Internamente: tasa `rapida` (corta) o `lenta` (larga). |
 | Disponibilidad | Pasto en pie de un potrero, en kg de materia seca por hectárea (kg MS/ha). Dato del plan cerrado. |
 | Asignación | kg MS de pasto en pie que se reservan por cada DA. Valor por defecto: 20. Bajarla da más raciones (se come más y queda menos remanente). |
 | DAT | Raciones totales de un potrero (DA). |
@@ -82,7 +82,7 @@ Pantalla de inicio. Muestra, para el plan activo:
 - Potrero donde está el rodeo, hace cuántos días entró y cuántos le quedan según el plan.
 - Próximo movimiento planificado (potrero y fecha) y botón **Mover rodeo**.
 - Alertas vigentes (sección 4.7).
-- Tasa de crecimiento vigente, con acceso directo para cambiarla (solo plan abierto).
+- Si la vuelta en curso es corta o larga (solo plan abierto).
 
 ### 3.1 Mapa de potreros
 
@@ -105,13 +105,13 @@ Criterios de aceptación: un potrero no se puede guardar sin nombre ni con menos
 
 Flujo:
 
-1. **Datos del plan**: nombre, fecha de inicio y de fin (la app calcula los días, CM-01), TR mínimo y TR máximo en días, modo de recuperación (`garantizada` por defecto, o `curso`).
+1. **Datos del plan**: nombre, fecha de inicio y de fin (la app calcula los días, CM-01), TR mínimo y TR máximo en días, modo de recuperación (`garantizada` por defecto, o `curso`), cantidad de vueltas cortas (por defecto 1).
 2. **Potreros**: elegir cuáles entran, asignar calidad relativa (1 a 10, entero) y ordenar la secuencia arrastrando.
 3. **Rodeo**: composición por mes (categoría, estado fisiológico, cantidad, peso promedio). La app completa el EV unitario desde la tabla de equivalencias (CM-04) y permite corregirlo a mano.
 4. **Resultado**: tabla por potrero con factor relativo, TP mínimo y máximo (calculado y redondeado), recuperación prevista en cada caso (PA-08) y alertas. Resumen: duración de la vuelta rápida y lenta, carga animal, densidad máxima y mínima.
 5. **Calendario**: línea de tiempo por potrero (una fila por potrero, eje horizontal de fechas, igual que la planilla Savory) generada con CA-02. Encima se dibujan los eventos.
 
-Durante el plan, el productor cambia la tasa de crecimiento cuando lo decide (PA-10); la app recalcula el calendario desde esa fecha (CA-06).
+Para evaluar qué circuito conviene, el productor cambia el orden de los potreros y ve al instante cómo cambian los días y los descansos. Si en plena temporada pasa algo (por ejemplo, una sequía), puede replanificar con otra cantidad de vueltas cortas (CA-06).
 
 Criterios de aceptación: el plan necesita al menos 2 potreros incluidos; con modo `garantizada` ningún potrero puede quedar con recuperación prevista menor al TR; cada número de la tabla muestra su fórmula al tocarlo.
 
@@ -119,7 +119,7 @@ Criterios de aceptación: el plan necesita al menos 2 potreros incluidos; con mo
 
 Flujo:
 
-1. **Datos del plan**: nombre, fechas, número de selecciones (1 a 3), días de reserva de sequía, asignación (kg MS por DA, por defecto 20).
+1. **Datos del plan**: nombre, fechas, número de selecciones (1 a 3, por defecto 1), días de reserva de sequía, asignación (kg MS por DA, por defecto 20), TR máximo (descanso exigido entre selecciones, PC-12).
 2. **Potreros**: elegir cuáles entran, cargar la disponibilidad (kg MS/ha) de cada uno y ordenar la secuencia.
 3. **Rodeo**: igual que en el plan abierto.
 4. **Balance**: oferta, demanda, balance, receptividad, días cubiertos y estado (`deficit`, `equilibrado`, `excedente`), con PC-07 a PC-10. La app avisa; el productor ajusta carga, tiempos, asignación o suplementación hasta que cierre.
@@ -131,14 +131,14 @@ Criterios de aceptación: un potrero con disponibilidad 0 o vacía queda fuera d
 
 Flujo:
 
-- **Mover rodeo**: elige potrero de destino (propone el próximo del plan), fecha y turno (propone ahora) y observaciones opcionales. Al guardar se cierra el movimiento anterior y se abre el nuevo (RG-01).
+- **Mover rodeo**: elige potrero de destino (propone el próximo del plan), fecha y turno (propone ahora) y observaciones opcionales. Al guardar se cierra el movimiento anterior y se abre el nuevo (RG-01). Si el rodeo entró fuera de orden, los potreros salteados se marcan y la app propone replanificar.
 - **Historial**: lista de movimientos con días reales, días planificados y desvío (RG-02, RG-03).
 - **Calendario comparado**: la misma línea de tiempo del plan con dos trazos por potrero: planificado y real.
 - **Recuperación**: por potrero, días de descanso reales entre pastoreos y si cumplieron el TR (RG-04).
 - **Cosecha**: DA y DA/ha cosechados por potrero (RG-05) y, en plan cerrado, utilización real (RG-07).
 - **Clima**: carga rápida de lluvia (mm) y nieve (cm) por fecha.
 - **Eventos**: parición, esquila, servicio, destete, sanidad, potrero no disponible, otro; con fechas, potreros afectados y si bloquean el pastoreo.
-- **Replanificar**: regenera el calendario desde una fecha conservando lo ya ocurrido (CA-06).
+- **Replanificar**: regenera el calendario desde la salida prevista del potrero actual conservando lo ya ocurrido (CA-06). Antes de confirmar, el productor puede probar otra fecha de salida y ver el efecto (CA-07).
 
 Criterios de aceptación: nunca hay más de un movimiento abierto por célula; un movimiento no puede empezar antes que el anterior; se puede corregir o borrar un movimiento y todo lo derivado se recalcula.
 
@@ -218,15 +218,14 @@ Entradas por potrero incluido: `sup_i` (ha), `cal_i` (1 a 10). Entradas del plan
 
 **PA-09 — Indicadores de referencia del curso.** Con TP sin redondear: `TPtot_i = TPmin_i + TPmax_i`; `sin_animales_i = dias_plan − TPtot_i`; `pct_pastoreo_i = TPtot_i / dias_plan × 100` (%). Suponen una pasada rápida y una lenta en el plan. Se muestran rotulados como "referencia"; el dato operativo es el calendario.
 
-**PA-10 — Tasa de crecimiento y TP vigente.** El plan tiene una lista de tramos (fecha desde, tasa). La tasa vigente en una fecha es la del último tramo con `fecha_desde ≤ fecha`; si no hay tramos es `rapida`.
+**PA-10 — Vueltas cortas y largas (v1.1).** El plan abierto coincide con la estación de crecimiento. El productor carga `vueltas_rapidas` (entero ≥ 0, por defecto 1). La vuelta `v` es corta (tasa `rapida`) si `v ≤ vueltas_rapidas`; si no, es larga (tasa `lenta`). La tasa no se cambia día a día: para cambiarla a mitad de temporada se replanifica con otro `vueltas_rapidas` (CA-06). El **inicio de la fase lenta** es la entrada del primer período vigente con tasa `lenta`; la tasa vigente en un instante es `lenta` desde ese inicio y `rapida` antes.
 
 | Tasa | TR vigente | TP que se usa |
 |---|---|---|
 | `rapida` | `TRmin` | `TPmin_i` |
 | `lenta` | `TRmax` | `TPmax_i` |
-| `nula` | `TRmax` | `TPmax_i`, con alerta AL-08 |
 
-**PA-11 — TR exigido a un descanso.** Para un descanso entre dos instantes, el TR exigido es el mayor TR vigente entre las tasas que rigieron en algún día de ese intervalo.
+**PA-11 — TR exigido a un descanso (v1.1).** Es el TR de la tasa vigente cuando el descanso empieza (la salida del potrero): un descanso que empieza en una vuelta corta se mide contra `TRmin`; uno que empieza en una vuelta larga, contra `TRmax`.
 
 ### 4.3 Plan cerrado
 
@@ -261,6 +260,8 @@ Entradas por potrero incluido: `sup_i` (ha), `disp_i` (kg MS/ha). Entradas del p
 
 **PC-11 — Demanda planeada por potrero.** Para cada período planificado: `demanda_i = ev_rodeo(fecha_entrada) × duracion_dias`; `demanda_DAha_i = demanda_i / sup_i`; `utilizacion_i = Σ demanda_i / DAT_i × 100` (sumando las selecciones).
 
+**PC-12 — Recuperación prevista entre selecciones (v1.1).** El plan cerrado tiene un TR (el TR máximo): el tiempo que cada potrero tiene que estar sin animales para evitar el sobrepastoreo invernal. Con `s ≥ 2`: `duracion_seleccion = Σ TPsel_i` redondeados; `R_i = duracion_seleccion − TPsel_i`. Si `R_i < TR` se emite AL-01. Con `s = 1` no hay descanso que controlar dentro del plan.
+
 ### 4.4 Calendario
 
 **CA-01 — Secuencia.** Cada potrero incluido tiene un `orden` (1, 2, 3…) único dentro del plan. El calendario recorre los potreros en ese orden.
@@ -269,7 +270,7 @@ Entradas por potrero incluido: `sup_i` (ha), `disp_i` (kg MS/ha). Entradas del p
 
 1. `t` = instante inicial (por defecto `fecha_inicio`, `AM`). `fin` = (`fecha_fin` + 1 día, `AM`). `k` = primer potrero de la secuencia. `vuelta = 1`.
 2. Si el potrero `k` está bloqueado en `t` (CA-04), se saltea sin consumir tiempo, se emite AL-09 y se pasa al siguiente.
-3. Tasa = tasa vigente en la fecha de `t` (PA-10). `dur` = TP redondeado del potrero según esa tasa.
+3. Tasa = tasa de la vuelta en curso (PA-10). `dur` = TP redondeado del potrero según esa tasa.
 4. Se crea un período: potrero `k`, entrada `t`, duración `dur`, tasa aplicada, vuelta. La salida es `t + dur`. Si la salida supera `fin`, la duración se recorta a `dias(t, fin)` y se marca `recortado`.
 5. `t` = salida. `k` = siguiente potrero; al pasar del último al primero, `vuelta += 1`.
 6. Se repite desde 2 mientras `t < fin`. Si todos los potreros están bloqueados en `t`, se avanza `t` medio día.
@@ -288,22 +289,28 @@ Los períodos cuya entrada es posterior a `fecha_fin` se dibujan dentro de la fr
 
 **CA-05 — Edición manual.** El usuario puede cambiar la duración de un período planificado (múltiplos de 0.5). El período queda `editado_manual = true` y los posteriores se corren para quedar encadenados (la entrada de cada uno es la salida del anterior). "Regenerar" pide confirmación y descarta las ediciones manuales desde la fecha elegida.
 
-**CA-06 — Replanificación.** Al replanificar desde un instante `T` (o al cambiar la tasa de crecimiento, con `T` = fecha del cambio):
+**CA-06 — Replanificación (v1.1).** Se replanifica desde un instante `T`. Si hay un movimiento real abierto, `T` es por defecto la **salida prevista** del potrero actual (RG-01: entrada real + duración del período vinculado) y el productor puede cambiarla (CA-07). También se replanifica para cambiar `vueltas_rapidas` (PA-10).
 
-1. Los períodos vigentes con entrada `≥ T` pasan a `vigente = false`.
-2. Si un período vigente contiene a `T`, se conserva sin cambios (su duración quedó fijada con la tasa vigente al entrar) y la generación empieza a su salida.
-3. Se generan períodos nuevos con `version = version_calendario + 1` desde el potrero siguiente al último ocupado (según el movimiento real abierto, si existe; si no, según el plan).
-4. `version_calendario` se incrementa. Los períodos no vigentes se conservan para consulta.
+1. Los períodos vigentes sin registrar con entrada `≥ T` pasan a `vigente = false`.
+2. Sin movimiento abierto: si un período vigente contiene a `T`, se conserva sin cambios y la generación empieza a su salida.
+3. Con movimiento abierto: la generación empieza exactamente en `T`. También pasan a `vigente = false` los períodos sin registrar posteriores al del movimiento abierto (su período vinculado o, si no tiene, su entrada real). Los anteriores sin registrar quedan vigentes como "salteados" (RG-01).
+4. Se generan períodos nuevos con `version = version_calendario + 1` desde el potrero siguiente al ocupado (el del movimiento abierto o, si no hay, el del último período conservado), siguiendo su vuelta o selección; al pasar del último potrero al primero se pasa a la vuelta o selección siguiente.
+5. `version_calendario` se incrementa. Los períodos no vigentes se conservan para consulta.
+
+**CA-07 — Probar otra fecha de salida (v1.1).** Con el rodeo en un potrero, el productor elige una fecha de salida y la app replanifica con CA-06 **sin guardar nada** hasta que confirma. Muestra:
+
+- Plan abierto: los descansos previstos de cada potrero (pastoreos reales más el calendario nuevo, contra el TR de PA-11; AL-01 si alguno no llega) y cuándo termina la vuelta en curso.
+- Plan cerrado: la utilización de cada potrero (PC-11, sumando lo ya pastoreado y lo planificado; más de 100 % significa que se come más pasto del que hay), los potreros que quedan recortados o sin entrar (AL-05) y, si `s ≥ 2`, los descansos entre selecciones (PC-12).
 
 ### 4.5 Registro
 
-**RG-01 — Movimiento real.** Registrar una entrada a un potrero en el instante `E` cierra el movimiento abierto de la célula con salida `E` y crea uno nuevo abierto. Se guarda una copia de `ev_rodeo` y cabezas (CM-06) de la fecha de entrada. Si el potrero coincide con el del próximo período planificado vigente sin registrar, el movimiento se vincula a ese período; si no, queda sin vínculo ("no planificado").
+**RG-01 — Movimiento real.** Registrar una entrada a un potrero en el instante `E` cierra el movimiento abierto de la célula con salida `E` y crea uno nuevo abierto. Se guarda una copia de `ev_rodeo` y cabezas (CM-06) de la fecha de entrada. El movimiento se vincula con el próximo período planificado vigente y sin registrar **de ese mismo potrero** (v1.1). Los períodos sin registrar con entrada planificada anterior a la del último período vinculado son **salteados**: no se guardan, se calculan, y el descanso de esos potreros sigue sumando desde su última salida real (RG-04). Si el potrero no tiene período pendiente, el movimiento queda sin vínculo ("no planificado"). Si la entrada saltea potreros o queda sin vínculo, la app propone replanificar (CA-06) desde la **salida prevista** = entrada real + duración del período vinculado.
 
 **RG-02 — Días reales.** `dias_reales = dias(entrada, salida)`. Para el movimiento abierto, la salida es el instante actual.
 
 **RG-03 — Desvío.** Para un movimiento vinculado: `desvio_dias = dias_reales − duracion_planificada`; `desvio_entrada = dias(entrada_planificada, entrada_real)`. Positivo = más largo o más tarde que el plan.
 
-**RG-04 — Recuperación real.** Para dos movimientos consecutivos en el mismo potrero: `recuperacion = dias(salida_anterior, entrada_siguiente)`. Si la entrada siguiente cae dentro de un plan abierto (aunque la salida haya sido antes de su inicio) y `recuperacion < TR exigido` (PA-11), se emite AL-02. Para el último pastoreo, la recuperación en curso es `dias(salida, ahora)`.
+**RG-04 — Recuperación real.** Para dos movimientos consecutivos en el mismo potrero: `recuperacion = dias(salida_anterior, entrada_siguiente)`. Si la entrada siguiente cae dentro de un plan (aunque la salida haya sido antes de su inicio) y `recuperacion < TR exigido` (PA-11 en plan abierto; el TR de PC-12 en plan cerrado), se emite AL-02. Para el último pastoreo, la recuperación en curso es `dias(salida, ahora)`.
 
 **RG-05 — Cosecha real.** `DA_cosechados = ev_rodeo × dias_reales`; `DAha_real = DA_cosechados / sup_i`. Por potrero y plan se acumulan todos sus movimientos.
 
@@ -312,8 +319,8 @@ Los períodos cuya entrada es posterior a `fecha_fin` se dibujan dentro de la fr
 | Estado | Condición |
 |---|---|
 | `ocupado` | Tiene el movimiento abierto de su célula. |
-| `en_recuperacion` | Plan abierto activo, ya fue pastoreado y `dias(salida, ahora) < TR vigente`. Se muestra el avance `dias / TR`. |
-| `recuperado` | Plan abierto activo, ya fue pastoreado y `dias(salida, ahora) ≥ TR vigente`. |
+| `en_recuperacion` | Plan abierto activo, ya fue pastoreado y `dias(salida, ahora) < TR exigido` a ese descanso (PA-11). Se muestra el avance `dias / TR`. |
+| `recuperado` | Plan abierto activo, ya fue pastoreado y `dias(salida, ahora) ≥ TR exigido` (PA-11). |
 | `pastoreado` | Plan cerrado activo y ya recibió todas las selecciones planificadas. |
 | `pendiente` | Está en el plan activo y no cumple ninguna de las anteriores. |
 | `fuera_de_plan` | No está incluido en el plan activo. |
@@ -341,14 +348,14 @@ Los períodos cuya entrada es posterior a `fecha_fin` se dibujan dentro de la fr
 
 | ID | Nombre | Condición | Texto guía |
 |---|---|---|---|
-| AL-01 | Recuperación prevista insuficiente | PA-08: `R_i(TR) < TR` | "Con este plan, [potrero] descansa [R] días y necesita [TR]." |
+| AL-01 | Recuperación prevista insuficiente | PA-08, PC-12 o CA-07: `R_i(TR) < TR` | "Con este plan, [potrero] descansa [R] días y necesita [TR]." |
 | AL-02 | Recuperación real insuficiente | RG-04 | "[Potrero] volvió a pastorearse a los [x] días; necesitaba [TR]." |
 | AL-03 | Déficit de pasto | PC-08 `deficit` | "Faltan [x] raciones. El pasto alcanza para [dias_cubiertos] días." |
 | AL-04 | Excedente de pasto | PC-08 `excedente` | "Sobran [x] raciones. Se usa el [utilizacion_pct] % de la oferta." |
 | AL-05 | El redondeo excede los días | Plan cerrado: suma de TP redondeados × selecciones `> dias_requeridos` | "Los tiempos redondeados suman [x] días y el plan tiene [y]. Quedan recortados: [potreros]." |
 | AL-06 | Disponibilidad atípica | `disp_i > 3 ×` mediana de las disponibilidades mayores a 0 del plan | "[Potrero] tiene [x] kg MS/ha, muy por encima del resto. Revisá el dato." |
 | AL-07 | Estadía menor a un día | TP calculado `< 1` | "[Potrero] da para menos de un día." |
-| AL-08 | Sin crecimiento en plan abierto | PA-10 tasa `nula` | "Sin crecimiento: evaluá pasar al plan cerrado." |
+| AL-08 | *(Eliminada en v1.1: el plan abierto ya no tiene tasa `nula`.)* | — | — |
 | AL-09 | Potrero bloqueado | CA-02, CA-03 | "[Potrero] no está disponible del [desde] al [hasta]: se salteó." |
 | AL-10 | Cobertura no suma 100 | MO-06 | "La muestra suma [x] %." |
 
@@ -360,7 +367,7 @@ Las alertas se calculan, no se guardan. Se muestran en Hoy y junto al dato que l
 
 | Situación del potrero | Parte de días |
 |---|---|
-| Incluido en un plan abierto | `[TPmin]–[TPmax] d`, con los TP redondeados (PA-06, CM-09) del modo de recuperación del plan. Si ambos son iguales se muestra uno solo. El valor que corresponde a la tasa de crecimiento vigente (PA-10) se resalta. |
+| Incluido en un plan abierto | `[TPmin]–[TPmax] d`, con los TP redondeados (PA-06, CM-09) del modo de recuperación del plan. Si ambos son iguales se muestra uno solo. El valor que corresponde a la vuelta en curso (corta: TPmin; larga: TPmax, PA-10) se resalta. |
 | Incluido en un plan cerrado con `DAT_i > 0` y `s = 1` | `[TPsel] d`, con el TP redondeado (PC-06, CM-09). En el plan cerrado no hay mínimo y máximo. |
 | Incluido en un plan cerrado con `DAT_i > 0` y `s > 1` | `[TPsel] d × [s]`. |
 | Incluido en un plan cerrado con `DAT_i = 0` | `sin pasto cargado`. |
@@ -460,8 +467,10 @@ Datos iniciales: solo dos filas de ejemplo tomadas del Excel (OV madre, mantenim
 | fecha_inicio, fecha_fin | fecha | — | `fecha_inicio ≤ fecha_fin`. |
 | estado | enum | — | `borrador`, `activo`, `finalizado`. |
 | version_calendario | entero | — | Empieza en 1. CA-06. |
-| tr_min_dias, tr_max_dias | entero | días | Solo `abierto`. |
+| tr_min_dias | entero | días | Solo `abierto`. |
+| tr_max_dias | entero | días | `abierto` y `cerrado` (en el cerrado, PC-12). |
 | modo_recuperacion | enum | — | Solo `abierto`: `garantizada` (por defecto), `curso`. |
+| vueltas_rapidas | entero | — | Solo `abierto`. Por defecto 1. PA-10. |
 | asignacion_kg_ms_por_da | decimal | kg MS/DA | Solo `cerrado`. Por defecto 20. |
 | selecciones | entero | — | Solo `cerrado`. 1 a 3. Por defecto 1. |
 | dias_reserva_sequia | entero | días | Solo `cerrado`. Por defecto 0. |
@@ -498,14 +507,6 @@ Regla: una célula tiene como máximo un plan `activo`.
 
 Al crear un mes nuevo se copia la composición del mes anterior.
 
-**TramoCrecimiento** — pertenece a un Plan abierto.
-
-| Atributo | Tipo | Unidad | Notas |
-|---|---|---|---|
-| plan_id | uuid | — | |
-| fecha_desde | fecha | — | |
-| tasa | enum | — | `rapida`, `lenta`, `nula`. |
-
 **PeriodoPastoreo** — período de pastoreo planificado; pertenece a un PlanPotrero.
 
 | Atributo | Tipo | Unidad | Notas |
@@ -518,7 +519,7 @@ Al crear un mes nuevo se copia la composición del mes anterior.
 | fecha_entrada | fecha | — | |
 | turno_entrada | enum | — | `AM`, `PM`. |
 | duracion_dias | decimal | días | Múltiplo de 0.5. |
-| tasa_aplicada | enum | — | Plan abierto. |
+| tasa_aplicada | enum | — | Plan abierto: `rapida` (vuelta corta) o `lenta` (vuelta larga). |
 | editado_manual | booleano | — | CA-05. |
 | recortado | booleano | — | CA-02, CA-03. |
 
@@ -533,7 +534,7 @@ La salida no se guarda: es `entrada + duracion_dias`.
 | desde | instante | — | Salida del pastoreo anterior. |
 | hasta | instante | — | Entrada del siguiente; nulo si está en curso. |
 | dias | decimal | días | CM-10. |
-| tr_exigido | entero | días | PA-11. Nulo fuera de un plan abierto. |
+| tr_exigido | entero | días | PA-11 o PC-12. Nulo fuera de un plan. |
 | estado | enum | — | `cumple`, `no_cumple`, `en_curso`. |
 
 **Evento** — pertenece a un Campo.
@@ -647,7 +648,6 @@ erDiagram
   Plan ||--o{ ComposicionRodeo : define
   CategoriaAnimal ||--o{ ComposicionRodeo : clasifica
   CategoriaAnimal ||--o{ EquivalenciaEV : tiene
-  Plan ||--o{ TramoCrecimiento : tiene
   PlanPotrero ||--o{ PeriodoPastoreo : programa
   PeriodoPastoreo ||--o| MovimientoReal : se_cumple_en
   Potrero ||--o{ MovimientoReal : recibe
@@ -778,7 +778,7 @@ Plan: Potreros A, `TRmin = 60`, `TRmax = 120`, 2026-11-01 a 2027-04-29 (180 día
 
 **TC-27 (AL-07).** P. Compañero emite AL-07 en ambos modos para TPmin; en modo `curso` también para TPmax (0.81).
 
-**TC-28 (CA-02), modo `garantizada`, sin tramos de crecimiento (tasa `rapida`), inicio (2026-11-01, AM).** Primera vuelta:
+**TC-28 (CA-02), modo `garantizada`, `vueltas_rapidas = 1` (por defecto), inicio (2026-11-01, AM).** Primera vuelta (corta):
 
 | potrero | entrada | duración | salida |
 |---|---|---|---|
@@ -797,9 +797,25 @@ Plan: Potreros A, `TRmin = 60`, `TRmax = 120`, 2026-11-01 a 2027-04-29 (180 día
 
 La vuelta 2 empieza con discordia el 2027-01-28 AM. Recuperación planificada de discordia: `dias(2026-11-09 AM, 2027-01-28 AM) = 80`.
 
-**TC-29 (PA-10, CA-02), igual que TC-28 con un tramo `lenta` desde 2026-11-20.** Los tres primeros períodos no cambian. Después: R.Ovejas 1 entra 2026-11-22 AM, 13 días, sale 2026-12-05 AM; P. Mosquetas entra 2026-12-05 AM, 16 días, sale 2026-12-21 AM; P. Pasto (Tio) entra 2026-12-21 AM, 9 días, sale 2026-12-30 AM.
+**TC-29 (PA-10, CA-02), igual que TC-28.** La vuelta 2 es larga (TP máximo) y termina justo en el fin del plan:
 
-**TC-30 (PA-11, RG-04, AL-02).** Plan abierto con tasa `rapida` todo el tiempo. Discordia: salida real (2026-11-08, AM), nueva entrada real (2027-01-02, AM). Recuperación 55 días; TR exigido 60 → AL-02. Con un tramo `lenta` desde 2026-12-01, el TR exigido es 120 → AL-02.
+| potrero | entrada | duración | salida |
+|---|---|---|---|
+| discordia | 2027-01-28 AM | 16 | 2027-02-13 AM |
+| pitranto | 2027-02-13 AM | 10 | 2027-02-23 AM |
+| chacrita | 2027-02-23 AM | 15 | 2027-03-10 AM |
+| R.Ovejas 1 | 2027-03-10 AM | 13 | 2027-03-23 AM |
+| P. Mosquetas | 2027-03-23 AM | 16 | 2027-04-08 AM |
+| P. Pasto (Tio) | 2027-04-08 AM | 9 | 2027-04-17 AM |
+| P. Casa | 2027-04-17 AM | 4 | 2027-04-21 AM |
+| P. Compañero | 2027-04-21 AM | 2 | 2027-04-23 AM |
+| P. Pasto (victor) | 2027-04-23 AM | 7 | 2027-04-30 AM |
+
+Inicio de la fase lenta: 2027-01-28 AM. Con `vueltas_rapidas = 0` todo el plan es largo: discordia 2026-11-01, 16 días; pitranto 2026-11-17, 10 días; chacrita 2026-11-27, 15 días.
+
+**TC-30 (PA-11, RG-04, AL-02), calendario de TC-28.** Discordia sale (2026-11-08, AM), en la vuelta corta, y vuelve a entrar (2027-01-02, AM): recuperación 55 días; TR exigido 60 → AL-02. Discordia sale (2027-02-13, AM), en la vuelta larga, y vuelve a entrar (2027-04-20, AM): recuperación 66 días; TR exigido 120 → AL-02.
+
+**TC-32 (PA-10, CA-06), calendario de TC-28.** Por sequía se replanifica desde (2026-12-07, AM) con `vueltas_rapidas = 0`. Se conservan los 5 primeros períodos (hasta P. Mosquetas). Nuevos: P. Pasto (Tio) entra 2026-12-07 AM, 9 días, vuelta 1, tasa `lenta`; P. Casa entra 2026-12-16 AM, 4 días.
 
 **TC-31 (PA-02).** Un plan abierto con un solo potrero incluido no se puede calcular: error de validación "se necesitan al menos 2 potreros".
 
@@ -849,15 +865,25 @@ Suma sin redondear: 180.00 y 195.00. Suma redondeada: 188 y 206 → AL-05 en amb
 
 **TC-48 (PC-08).** Con `demanda = 1000`, `tolerancia = 5`: oferta 1040 → `equilibrado`; oferta 1060 → `excedente`; oferta 940 → `deficit`; oferta 960 → `equilibrado`.
 
+**TC-49 (PC-12, AL-01), `s = 2`, reserva 15, TR 120.** `duracion_seleccion = 108`. Recuperación prevista: potrero "2" `108 − 7 = 101`; "7" `108 − 13 = 95`; "12" `108 − 1 = 107`; mallin sin valor (fuera de la secuencia). Los 17 potreros de la secuencia emiten AL-01. Con `s = 1` no hay recuperación entre selecciones ni AL-01.
+
 ### 7.5 Registro
 
 **TC-50 (RG-01, RG-02, RG-03).** Plan de TC-28. Movimiento real: entra a discordia (2026-11-01, AM); entra a pitranto (2026-11-10, AM). Resultado: el movimiento de discordia se cierra con salida (2026-11-10, AM); `dias_reales = 9`; `desvio_dias = +1`; el movimiento de pitranto queda vinculado a su período planificado con `desvio_entrada = +1`.
 
-**TC-51 (RG-01).** Con el plan de TC-28, tras discordia el rodeo entra a chacrita en vez de pitranto: el movimiento queda sin vínculo ("no planificado").
+**TC-51 (RG-01).** Con el plan de TC-28, tras discordia el rodeo entra a chacrita (2026-11-09, AM) en vez de pitranto: el movimiento se vincula al período de chacrita (entrada planificada 2026-11-14) con `desvio_entrada = −5`; pitranto queda salteado; la app propone replanificar con salida prevista (2026-11-17, AM). Un potrero sin período pendiente queda sin vínculo ("no planificado").
 
 **TC-52 (RG-05).** R1, discordia (7 ha), 8 días reales: `DA_cosechados = 198.4`; `DAha_real = 28.34`.
 
-**TC-53 (RG-06).** Plan abierto activo, tasa `rapida` (TR 60). Discordia con salida real hace 30 días: `en_recuperacion`, avance 0.5. Con salida hace 61 días: `recuperado`.
+**TC-53 (RG-06).** Plan abierto activo, descanso que empezó en una vuelta corta (TR 60). Discordia con salida real hace 30 días: `en_recuperacion`, avance 0.5. Con salida hace 61 días: `recuperado`.
+
+**TC-54 (RG-01, RG-04).** Discordia se pastoreó de (2026-11-01, AM) a (2026-11-09, AM) y en la vuelta 2 el rodeo la saltea. Al (2027-02-10, AM) su recuperación en curso es 93 días.
+
+**TC-55 (CA-06).** Situación de TC-51. Se replanifica desde la salida prevista (2026-11-17, AM): R.Ovejas 1 entra 2026-11-17 AM, 7 días, vuelta 1, versión 2; P. Mosquetas entra 2026-11-24 AM, 8 días. El período de pitranto sigue vigente (salteado); el R.Ovejas 1 del plan viejo deja de estar vigente.
+
+**TC-56 (CA-07, PA-11).** Situación de TC-51, plan abierto. Probando la salida prevista (2026-11-17): la vuelta termina 2027-01-23 AM y discordia descansa 75 días. Probando (2026-11-20, AM): R.Ovejas 1 entra 2026-11-20; la vuelta termina 2027-01-26 AM; discordia descansa 78 días (TR 60, cumple); chacrita, 93 días (cumple). Sin AL-01.
+
+**TC-57 (CA-07, PC-11, AL-05).** Plan cerrado de 7.4, reserva 0, `s = 1`, R1. El rodeo entra al potrero "2" (2027-05-01, AM); salida prevista (2027-05-13, AM). Con esa salida: utilización de "2" 18.48 %; queda recortado "16". Probando (2027-05-20, AM): utilización de "2" 29.27 %; quedan recortados "15" y "16" → AL-05.
 
 ### 7.6 Monitoreo
 
@@ -898,7 +924,7 @@ Las etiquetas se escriben acá con punto decimal; en pantalla llevan coma.
 | TC-71 | MP-01 | Ídem, puesto palma | `puesto palma · 40.00 ha · 23–46 d` |
 | TC-72 | MP-01 | Ídem, P. Compañero | `P. Compañero · 0.50 ha · 1–2 d` |
 | TC-73 | MP-01 | Plan abierto de 7.3, modo `curso`, P. Compañero | `P. Compañero · 0.50 ha · 0.5–1 d` |
-| TC-74 | MP-01 | Plan abierto de 7.3, modo `garantizada`, tasa vigente `lenta`, discordia | `discordia · 7.00 ha · 8–16 d`, con el 16 resaltado |
+| TC-74 | MP-01 | Plan abierto de 7.3, modo `garantizada`, en la vuelta larga (por ejemplo 2027-02-15), discordia | `discordia · 7.00 ha · 8–16 d`, con el 16 resaltado |
 | TC-75 | MP-01 | Plan cerrado de 7.4, reserva 0, `s = 1`, potrero "2" | `2 · 14.00 ha · 12 d` |
 | TC-76 | MP-01 | Plan cerrado de 7.4, reserva 15, `s = 2`, potrero "2" | `2 · 14.00 ha · 7 d × 2` |
 | TC-77 | MP-01 | Plan cerrado de 7.4, mallin | `mallin · 17.50 ha · sin pasto cargado` |
@@ -948,7 +974,7 @@ Las etiquetas se escriben acá con punto decimal; en pantalla llevan coma.
 - Más de un rodeo por célula.
 - Cuentas de usuario, sincronización entre dispositivos y trabajo en equipo.
 - Monitoreo EOV: matrices de indicadores por ecosistema y sus índices. Los grupos funcionales son datos editables para facilitar esa incorporación.
-- Sugerencia automática de la tasa de crecimiento. La decide el productor.
+- Sugerencia automática de cuántas vueltas cortas hacer. La decide el productor.
 - TR distinto por potrero o por ambiente.
 - Reparto desigual del pasto entre selecciones (la v1 divide en partes iguales).
 - Suplementación: días de suplementación y su efecto en el balance.
@@ -968,8 +994,8 @@ Decisiones tomadas para poder especificar. Cambiarlas afecta solo a la regla ind
 | S-01 | La asignación es un divisor en kg MS por DA (20 por defecto), como en el Excel. El autor la describe como "eficiencia de cosecha"; si se quiere cargar como porcentaje de remanente hace falta además el consumo diario por EV: `a = consumo_kg_ms_por_ev_dia / (1 − remanente)`. | PC-02, PC-03 |
 | S-02 | Un TP calculado entre 0.5 y 1 se redondea a 1 día. | CM-09 |
 | S-03 | En el plan cerrado se redondea hacia arriba aunque la suma supere los días requeridos; el calendario recorta el final y avisa (AL-05). Alternativa: redondeo que conserve la suma. | PC-06, CA-03 |
-| S-04 | Con tasa `nula` en plan abierto se usa el TP máximo. | PA-10 |
-| S-05 | El TR exigido a un descanso es el mayor de los TR vigentes durante ese descanso. | PA-11 |
+| S-04 | *(Reemplazado en v1.1 por PA-10: vueltas cortas y largas.)* | PA-10 |
+| S-05 | El TR exigido a un descanso es el de la vuelta en que empieza (v1.1, a confirmar por el autor). | PA-11 |
 | S-06 | Los días de reserva de sequía se cargan con el rodeo del último mes del plan. | PC-07 |
 | S-07 | La cobertura de una muestra debería sumar 100 %; la app avisa si se aparta más de 5 puntos, sin bloquear. | MO-06 |
 | S-08 | La cantidad de muestras por potrero es libre (mínimo 1). | MO-04 |
@@ -980,17 +1006,19 @@ Decisiones tomadas para poder especificar. Cambiarlas afecta solo a la regla ind
 
 ## 11. Decisiones del autor (v1.1)
 
-Respuestas del autor a `docs/preguntas-spec.md` (primera ronda). Las marcadas "pendiente" esperan una segunda ronda de preguntas y todavía no cambian las reglas de arriba.
+Respuestas del autor a `docs/preguntas-spec.md` (primera y segunda ronda). Las reglas de arriba marcadas "(v1.1)" ya incorporan estas decisiones.
 
 | Pregunta | Decisión | Reglas afectadas |
 |---|---|---|
-| 1. Entrada a un potrero fuera de orden | Los potreros que quedan sin usar se marcan "salteados" y su recuperación sigue contando desde su última salida real. Detalles: **pendiente**. | RG-01, RG-04 |
-| 2. Replanificar con el rodeo en otro potrero | El calendario nuevo arranca en la salida prevista del potrero actual (entrada real + días del plan). El productor puede cambiar esa fecha y ver el efecto. Detalles: **pendiente**. | CA-06 |
+| 1. Entrada a un potrero fuera de orden | Los potreros que quedan sin usar se marcan "salteados" y su recuperación sigue sumando. La entrada se compara con el turno que el plan le daba a ese potrero y la app propone replanificar (ronda 2, pregunta 2.2). Para evaluar circuitos, se reordenan los potreros y se ven los cambios al instante. | RG-01, RG-04, 3.2 |
+| 2. Replanificar con el rodeo en otro potrero | El calendario nuevo arranca en la salida prevista del potrero actual (entrada real + días del plan). El productor puede probar otra fecha sin guardar: en el plan abierto ve los descansos y el fin de la vuelta; en el cerrado, la utilización de cada potrero (ronda 2, pregunta 2.4). | CA-06, CA-07 |
 | 3. Decimales de los casos de prueba | Se corrigen con 2 decimales: TC-08, TC-26, TC-40, TC-43. | Sección 7 |
 | 4. Descanso que empieza antes del plan | Se controla si la nueva entrada cae dentro del plan abierto. | RG-04 |
-| 5. Tasa de crecimiento | El autor señala un error conceptual: la tasa no se cambia día a día; las primeras pasadas usan el TR mínimo y las siguientes el máximo. **Pendiente** de definir la regla. | PA-10, PA-11, CA-02, CA-06, AL-08 |
+| 5. Tasa de crecimiento | La tasa no se cambia día a día. El productor elige cuántas vueltas cortas hay (por defecto 1); las siguientes son largas. Se puede replanificar para cambiarlo (sequía). Se elimina la tasa `nula` y AL-08 (ronda 2, pregunta 2.1). | PA-10, PA-11, CA-02, CA-06, AL-08 |
 | 6. Potrero "pastoreado" en plan cerrado | Cuando el rodeo entró y salió tantas veces como selecciones tenía planificadas. | RG-06 |
+| 2.3 Recuperación en plan cerrado | El plan cerrado tiene un TR único para todos los potreros (el máximo): el tiempo sin animales para evitar sobrepastoreo invernal. Por defecto 1 selección; con 2 o más se controla el descanso entre selecciones. | PC-12, RG-04, AL-01 |
 | 7. Replanificar a mitad de una selección | Se sigue en la selección en curso desde el potrero siguiente; si era el último, empieza la selección siguiente. | CA-06 |
 | 8. AL-07 en plan cerrado | Se evalúa con el TP de cada selección (`TPsel`). | AL-07 |
 | 9. Potrero bloqueado y fuera de plan | Se muestra `bloqueado`. | RG-06 |
 | 10 a 17. Confirmaciones | Confirmadas tal como están en `docs/discrepancias.md` (sección "Confirmadas"). | Varias |
+| (Propuesta, a confirmar) | El TR exigido a un descanso es el de la vuelta en que empieza: lo que sale de una vuelta corta se mide contra 60; de una larga, contra 120. | PA-11 |

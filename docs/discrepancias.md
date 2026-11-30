@@ -33,21 +33,23 @@ autor quedan en la sección 11 del SPEC.
 | F-08 | AL-01 a AL-10 | Textos con punto decimal y fechas ISO; la interfaz localiza con `datos`. |
 | F-09 | PA-05 | `n − f_max = 0`: error de validación. |
 
-## 3. Pendientes (esperan la segunda ronda de preguntas)
+## 3. Resueltas en la segunda ronda (implementadas)
 
-Ver `docs/preguntas-spec.md`, "Segunda ronda". Hasta que se definan, el motor mantiene el comportamiento
-del SPEC v1.
-
-| ID | Regla | Tema |
+| ID | Regla | Resolución |
 |---|---|---|
-| P-01 | RG-01, RG-04 | Entrada fuera de orden: potreros "salteados" y con qué se compara el movimiento. Hoy un desvío deja "no planificado" a todos los movimientos siguientes. |
-| P-02 | CA-06 | Replanificar: arrancar en la salida prevista del potrero actual y permitir probar otras fechas de salida. Hoy arranca en la fecha del plan viejo. |
-| P-03 | PA-10, PA-11, CA-02, AL-08 | La tasa de crecimiento no es un dato diario: cómo se pasa del TR mínimo al máximo entre vueltas. |
-| P-04 | Plan cerrado | El autor indica que el plan cerrado también tiene tiempo de recuperación (el máximo). El SPEC v1 no lo usa. |
-| I-02 | PA-11 | Tramo que empieza el mismo día de la nueva entrada: depende de P-03. |
-| I-07 | RG-01 | "Próximo período sin registrar": depende de P-01. |
+| P-01, I-07 | RG-01 | El movimiento se vincula con el próximo período pendiente de ese mismo potrero; los anteriores sin registrar quedan "salteados" (calculados, no guardados). Se propone replanificar desde la salida prevista. |
+| P-02 | CA-06, CA-07 | Con movimiento abierto, la replanificación arranca en la salida prevista (o la que elija el productor). Nueva regla CA-07 para probar fechas sin guardar. |
+| P-03 | PA-10, CA-02, AL-08 | Vueltas cortas y largas con `vueltas_rapidas` (por defecto 1). Se eliminan los tramos de crecimiento, la tasa `nula` y AL-08. |
+| P-04 | PC-12 | El plan cerrado tiene un TR (el máximo) y controla el descanso entre selecciones. |
 
-## 4. Fuera del motor (no implementado a propósito)
+## 4. Pendientes de confirmación
+
+| ID | Regla | Tema | Qué hace hoy el motor |
+|---|---|---|---|
+| I-02 | PA-11 | Con el modelo de vueltas, el SPEC no dice contra qué TR se mide un descanso que empieza en una vuelta corta y termina en una larga. | Se mide contra el TR de la vuelta en que empieza (corta → 60; larga → 120). Propuesta, a confirmar por el autor. |
+| I-10 | RG-01 | Si el rodeo vuelve a un potrero que ya pastoreó en esta vuelta, se vincula con su período de la vuelta siguiente y todo lo del medio queda "salteado". | Así, con la propuesta de replanificar. Conviene revisarlo cuando haya pantallas para probarlo. |
+
+## 5. Fuera del motor (no implementado a propósito)
 
 Partes de reglas que son de persistencia o de interfaz:
 

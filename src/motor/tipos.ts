@@ -100,7 +100,11 @@ export interface EquivalenciaEV extends RegistroBase {
 export type TipoPlan = 'abierto' | 'cerrado'
 export type EstadoPlan = 'borrador' | 'activo' | 'finalizado'
 export type ModoRecuperacion = 'garantizada' | 'curso'
-export type TasaCrecimiento = 'rapida' | 'lenta' | 'nula'
+/**
+ * Tasa de una vuelta del plan abierto (PA-10, v1.1): `rapida` usa el TP mínimo (vuelta corta,
+ * descanso TRmin) y `lenta` el TP máximo (vuelta larga, descanso TRmax).
+ */
+export type TasaCrecimiento = 'rapida' | 'lenta'
 
 export interface Plan extends RegistroBase {
   celula_id: UUID
@@ -112,8 +116,11 @@ export interface Plan extends RegistroBase {
   version_calendario: number
   /** Solo plan abierto. */
   tr_min_dias: number | null
+  /** Plan abierto y cerrado (v1.1: en el cerrado es el descanso exigido entre selecciones, PC-12). */
   tr_max_dias: number | null
   modo_recuperacion: ModoRecuperacion | null
+  /** Solo plan abierto. Cantidad de vueltas cortas (TP mínimo) antes de pasar al máximo. Por defecto 1. PA-10. */
+  vueltas_rapidas: number | null
   /** Solo plan cerrado. */
   asignacion_kg_ms_por_da: number | null
   selecciones: number | null
@@ -146,12 +153,6 @@ export interface ComposicionRodeo extends RegistroBase {
   peso_promedio_kg: number
   ev_unitario: number | null
   ev_manual: boolean
-}
-
-export interface TramoCrecimiento extends RegistroBase {
-  plan_id: UUID
-  fecha_desde: Fecha
-  tasa: TasaCrecimiento
 }
 
 export interface PeriodoPastoreo extends RegistroBase {
@@ -294,9 +295,6 @@ export interface Configuracion {
 
 // ---------- Tipos auxiliares del motor (no son tablas) ----------
 
-/** Tramo de crecimiento tal como lo consume el motor (PA-10). */
-export type TramoEntrada = Pick<TramoCrecimiento, 'fecha_desde' | 'tasa'>
-
 /** Evento tal como lo consume el motor (CA-04). */
 export type EventoEntrada = Pick<Evento, 'fecha_desde' | 'fecha_hasta' | 'potrero_ids' | 'bloquea_pastoreo'> & {
   id?: UUID
@@ -345,7 +343,6 @@ export type IdAlerta =
   | 'AL-05'
   | 'AL-06'
   | 'AL-07'
-  | 'AL-08'
   | 'AL-09'
   | 'AL-10'
 
