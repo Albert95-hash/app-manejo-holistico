@@ -995,7 +995,7 @@ Decisiones tomadas para poder especificar. Cambiarlas afecta solo a la regla ind
 | S-02 | Un TP calculado entre 0.5 y 1 se redondea a 1 día. | CM-09 |
 | S-03 | En el plan cerrado se redondea hacia arriba aunque la suma supere los días requeridos; el calendario recorta el final y avisa (AL-05). Alternativa: redondeo que conserve la suma. | PC-06, CA-03 |
 | S-04 | *(Reemplazado en v1.1 por PA-10: vueltas cortas y largas.)* | PA-10 |
-| S-05 | El TR exigido a un descanso es el de la vuelta en que empieza (v1.1, a confirmar por el autor). | PA-11 |
+| S-05 | El TR exigido a un descanso es el de la vuelta en que empieza (v1.1, confirmado por el autor). | PA-11 |
 | S-06 | Los días de reserva de sequía se cargan con el rodeo del último mes del plan. | PC-07 |
 | S-07 | La cobertura de una muestra debería sumar 100 %; la app avisa si se aparta más de 5 puntos, sin bloquear. | MO-06 |
 | S-08 | La cantidad de muestras por potrero es libre (mínimo 1). | MO-04 |
@@ -1021,4 +1021,5 @@ Respuestas del autor a `docs/preguntas-spec.md` (primera y segunda ronda). Las r
 | 8. AL-07 en plan cerrado | Se evalúa con el TP de cada selección (`TPsel`). | AL-07 |
 | 9. Potrero bloqueado y fuera de plan | Se muestra `bloqueado`. | RG-06 |
 | 10 a 17. Confirmaciones | Confirmadas tal como están en `docs/discrepancias.md` (sección "Confirmadas"). | Varias |
-| (Propuesta, a confirmar) | El TR exigido a un descanso es el de la vuelta en que empieza: lo que sale de una vuelta corta se mide contra 60; de una larga, contra 120. | PA-11 |
+| 3.1 Descanso entre una vuelta corta y una larga | Se mide contra el TR de la vuelta en que el potrero se pastoreó: si salió de una vuelta corta, 60; de una larga, 120. | PA-11 |
+| Modo de recuperación | Se confirma `garantizada` por defecto: la vuelta se alarga lo necesario para que todos los potreros descansen al menos el TR (con los potreros de prueba, 88 días). El modo `curso` queda como opción. | PA-05 |

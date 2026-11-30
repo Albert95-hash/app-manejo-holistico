@@ -41,12 +41,12 @@ autor quedan en la sección 11 del SPEC.
 | P-02 | CA-06, CA-07 | Con movimiento abierto, la replanificación arranca en la salida prevista (o la que elija el productor). Nueva regla CA-07 para probar fechas sin guardar. |
 | P-03 | PA-10, CA-02, AL-08 | Vueltas cortas y largas con `vueltas_rapidas` (por defecto 1). Se eliminan los tramos de crecimiento, la tasa `nula` y AL-08. |
 | P-04 | PC-12 | El plan cerrado tiene un TR (el máximo) y controla el descanso entre selecciones. |
+| I-02 | PA-11 | El TR exigido es el de la vuelta en que empieza el descanso (confirmado en la tercera ronda). |
 
 ## 4. Pendientes de confirmación
 
 | ID | Regla | Tema | Qué hace hoy el motor |
 |---|---|---|---|
-| I-02 | PA-11 | Con el modelo de vueltas, el SPEC no dice contra qué TR se mide un descanso que empieza en una vuelta corta y termina en una larga. | Se mide contra el TR de la vuelta en que empieza (corta → 60; larga → 120). Propuesta, a confirmar por el autor. |
 | I-10 | RG-01 | Si el rodeo vuelve a un potrero que ya pastoreó en esta vuelta, se vincula con su período de la vuelta siguiente y todo lo del medio queda "salteado". | Así, con la propuesta de replanificar. Conviene revisarlo cuando haya pantallas para probarlo. |
 
 ## 5. Fuera del motor (no implementado a propósito)

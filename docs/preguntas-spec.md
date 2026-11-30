@@ -266,3 +266,12 @@ en la segunda vuelta (larga). ¿Contra qué tiempo se mide ese descanso?
   pastoreó: si salió en una vuelta corta, tiene que descansar 60; si salió en una larga, 120.
 - **B.** Contra el de la vuelta en que vuelve a entrar: si vuelve en una vuelta larga, tiene que
   haber descansado 120.
+
+## Respuestas de la tercera ronda (30/11/2026)
+
+| # | Respuesta | Estado |
+|---|---|---|
+| 3.1 | A: el descanso se mide contra el tiempo de la vuelta en que el potrero se pastoreó. | Confirmada (es lo que ya hacía la app) |
+| Consulta sobre los 88 días de vuelta | Se entendió el cálculo; se deja el modo `garantizada` por defecto. | Confirmada |
+
+Con esto quedan cerradas las reglas de cálculo de la v1.1.
