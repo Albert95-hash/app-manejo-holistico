@@ -44,11 +44,11 @@ describe('7.2 Comunes', () => {
     cerca(c.ha_por_ev, 5.83, 'ha/EV')
   })
 
-  it('TC-08 (CM-08) R1 en discordia (7 ha) → 3.54 EV/ha; 27.1 cabezas/ha', () => {
+  it('TC-08 (CM-08) R1 en discordia (7 ha) → 3.54 EV/ha; 27.14 cabezas/ha', () => {
     const r = evRodeo(R1)
     const d = densidad(r.ev, r.cabezas, 7)
     cerca(d.ev_ha, 3.54, 'EV/ha')
-    cerca(d.cabezas_ha, 27.1, 'cabezas/ha')
+    cerca(d.cabezas_ha, 27.14, 'cabezas/ha')
   })
 
   it('TC-09 (CM-09) redondeo del tiempo de pastoreo', () => {

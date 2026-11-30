@@ -126,8 +126,8 @@ export interface ResultadoRecuperaciones {
 
 /**
  * RG-04 — Recuperación real: para dos movimientos consecutivos en el mismo potrero,
- * recuperacion = dias(salida_anterior, entrada_siguiente). Si el intervalo cae en un plan abierto
- * y recuperacion < TR exigido (PA-11) se emite AL-02. Para el último pastoreo, la recuperación en
+ * recuperacion = dias(salida_anterior, entrada_siguiente). Si la entrada siguiente cae dentro de un
+ * plan abierto (aunque la salida sea anterior a su inicio) y recuperacion < TR exigido (PA-11) se emite AL-02. Para el último pastoreo, la recuperación en
  * curso es dias(salida, ahora).
  */
 export function recuperacionesReales(
@@ -141,10 +141,11 @@ export function recuperacionesReales(
   for (const m of [...movimientos].sort((a, b) => compararInstantes(entradaDe(a), entradaDe(b)))) {
     porPotrero.set(m.potrero_id, [...(porPotrero.get(m.potrero_id) ?? []), m])
   }
-  const enPlan = (desde: Instante, hasta: Instante): boolean =>
+  // RG-04 (v1.1): se controla si la entrada siguiente cae dentro del plan abierto.
+  const enPlan = (hasta: Instante): boolean =>
     plan !== null &&
-    fechaADia(desde.fecha) >= fechaADia(plan.fecha_inicio) &&
-    instanteAMedios(hasta) <= instanteAMedios({ fecha: sumarDiasAFecha(plan.fecha_fin, 1), turno: 'AM' })
+    fechaADia(hasta.fecha) >= fechaADia(plan.fecha_inicio) &&
+    instanteAMedios(hasta) < instanteAMedios({ fecha: sumarDiasAFecha(plan.fecha_fin, 1), turno: 'AM' })
 
   for (const [potrero_id, lista] of porPotrero) {
     lista.forEach((mov, i) => {
@@ -154,7 +155,7 @@ export function recuperacionesReales(
       const hasta = siguiente ? entradaDe(siguiente) : (opciones.ahora ?? null)
       if (!hasta) return
       const dias = diasEntre(desde, hasta)
-      const tr = plan !== null && enPlan(desde, hasta) ? trExigido(plan.tramos ?? [], desde, hasta, plan.tr_min, plan.tr_max) : null
+      const tr = plan !== null && enPlan(hasta) ? trExigido(plan.tramos ?? [], desde, hasta, plan.tr_min, plan.tr_max) : null
       if (!siguiente) {
         recuperaciones.push({ potrero_id, origen: 'real', desde, hasta: null, dias, tr_exigido: tr, estado: 'en_curso' })
         return

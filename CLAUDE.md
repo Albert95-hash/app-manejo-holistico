@@ -20,8 +20,11 @@ prueba en la 7.
 - `npm run typecheck` — TypeScript estricto, sin emitir.
 - `npm run build` — typecheck + build de Vite.
 
-Hoy `npm test` termina con 3 fallas conocidas (TC-08, TC-40, TC-43), explicadas en
-`docs/discrepancias.md`. Cualquier otra falla es una regresión.
+`npm test` tiene que terminar en verde. Las decisiones del autor están en la sección 11 del SPEC y
+las preguntas abiertas en `docs/preguntas-spec.md`.
+
+El usuario no es programador: explicarle en lenguaje simple, con ejemplos del campo, qué se hizo y
+para qué sirve.
 
 ## Estructura
 

@@ -56,17 +56,17 @@ export function recuperacionPrevista(vuelta: number, tp: number): number {
 export interface IndicadoresReferencia {
   tp_total: number
   sin_animales: number
-  /** Fracción (0 a 1). */
+  /** Porcentaje (0 a 100). */
   pct_pastoreo: number
 }
 
 /**
  * PA-09 — Indicadores de referencia del curso, con TP sin redondear:
- * TPtot = TPmin + TPmax; sin_animales = dias_plan − TPtot; pct_pastoreo = TPtot / dias_plan.
+ * TPtot = TPmin + TPmax; sin_animales = dias_plan − TPtot; pct_pastoreo = TPtot / dias_plan × 100.
  */
 export function indicadoresReferencia(tpMinCalculado: number, tpMaxCalculado: number, diasDelPlan: number): IndicadoresReferencia {
   const tp_total = tpMinCalculado + tpMaxCalculado
-  return { tp_total, sin_animales: diasDelPlan - tp_total, pct_pastoreo: tp_total / diasDelPlan }
+  return { tp_total, sin_animales: diasDelPlan - tp_total, pct_pastoreo: (tp_total / diasDelPlan) * 100 }
 }
 
 /** PA-10 — Tasa vigente en una fecha: la del último tramo con fecha_desde ≤ fecha; sin tramos, `rapida`. */

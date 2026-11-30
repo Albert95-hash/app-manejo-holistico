@@ -158,3 +158,88 @@ alcanza con un "OK" o con la corrección.
 | 15 | Un potrero concentra toda la calidad del plan abierto (el cálculo da una división por cero). | Muestra un error y pide revisar los datos del plan. |
 | 16 | Cálculo de la superficie del potrero a partir del dibujo en el mapa. | Usa el mismo método que la herramienta de mapas sugerida en el SPEC (Turf.js). La diferencia con un cálculo de agrimensor es de centésimas de hectárea. |
 | 17 | Textos de las alertas. | El motor los arma con punto decimal y fechas tipo 2026-11-30; la pantalla los muestra con coma y como 30/11/2026. |
+
+---
+
+## Respuestas de la primera ronda (30/11/2026)
+
+| # | Respuesta | Estado |
+|---|---|---|
+| 1 | C: los potreros que se saltean quedan "salteados" y su descanso sigue sumando (ej.: 5 días de pastoreo y 60 de descanso; si se saltea, la próxima entrada tiene 60 + los días que el rodeo pasó en otros potreros). La app tiene que permitir diseñar el circuito y evaluar cuál conviene, no imponer uno fijo. | Falta detalle (pregunta 2.2) |
+| 2 | A: se replanifica desde la salida prevista del potrero actual. Se tiene que poder cambiar esa fecha (salir antes o quedarse más) y ver si el pasto alcanza. | Falta detalle (pregunta 2.4) |
+| 3 | A: corregir los números con 2 decimales. | Aplicada en el SPEC |
+| 4 | A. | Aplicada en el motor |
+| 5 | Error conceptual: la tasa de crecimiento no se cambia día a día. El plan abierto coincide con la estación de crecimiento: una primera pasada con descansos de 60 días (TR mínimo) y después pasadas con descansos de 120 (TR máximo). El plan cerrado corresponde al crecimiento lento o nulo. | Falta detalle (pregunta 2.1) |
+| 6 | A. Además, la cantidad de pasadas (selecciones) tiene que poder elegirse, porque afecta la recuperación invernal y el sobrepastoreo. | Confirmada. Elegir 1, 2 o 3 pasadas ya está en el SPEC. |
+| 7, 8, 9 | A. | Confirmadas |
+| 10 a 17 | OK. | Confirmadas |
+
+---
+
+## Segunda ronda
+
+### 2.1 Cómo se pasa de descansos de 60 a descansos de 120 (sobre la respuesta 5)
+
+Entendido: no es un dato que se cambia todos los días. Falta definir **cuándo** el plan pasa de usar
+los tiempos cortos (para descansos de 60 días) a los largos (para descansos de 120).
+
+- **A (recomendada).** Al armar el plan, el productor elige **cuántas vueltas son cortas** (por
+  defecto 1). Las demás vueltas son largas. Con el valor por defecto queda exactamente como lo
+  describiste: primera pasada con 60, las siguientes con 120.
+- **B.** Al armar el plan, el productor elige **una fecha** a partir de la cual se usan los tiempos largos.
+- **C.** Gradual: cada vuelta un poco más larga que la anterior, desde 60 hasta 120.
+
+Dos consultas más sobre lo mismo:
+
+- Si en plena temporada pasa algo (por ejemplo una sequía), ¿el productor puede **replanificar** y
+  pasar antes a los tiempos largos? *Recomendado: sí, usando "Replanificar".*
+- Hoy el SPEC tiene una tercera tasa, "sin crecimiento", dentro del plan abierto, con un aviso
+  "evaluá pasar al plan cerrado". Si la estación sin crecimiento es directamente el plan cerrado,
+  ¿la sacamos del plan abierto? *Recomendado: sí, sacarla.*
+
+### 2.2 Qué hace la app cuando el rodeo entra fuera de orden (sobre la respuesta 1)
+
+Ejemplo: el plan dice discordia → pitranto → chacrita, y el rodeo va de discordia a chacrita.
+Propuesta, para confirmar o corregir:
+
+1. Pitranto queda marcado **"salteado"**. Su descanso sigue contando desde la última vez que salió
+   el rodeo (esto la app ya lo hace con los movimientos reales).
+2. La entrada a chacrita se compara con **el turno que el plan le daba a chacrita**, así se ve si
+   llegó antes o después y cuántos días se quedó de más o de menos.
+3. La app **propone** replanificar el resto del circuito desde la salida prevista de chacrita (no
+   lo hace sola).
+
+Sobre "diseñar el circuito y evaluar cuál conviene":
+
+- **A (recomendada para empezar).** Al armar el plan, el productor cambia el orden de los
+  potreros (arrastrándolos) y ve **al instante** cómo cambian los días y los descansos de cada uno.
+- **B.** Además, guardar varios circuitos distintos y **compararlos lado a lado** antes de elegir uno.
+
+### 2.3 Tiempo de recuperación en el plan cerrado (nuevo)
+
+Dijiste que el plan cerrado también tiene tiempo de recuperación (el máximo). El SPEC actual no lo
+usa: en el plan cerrado solo reparte los días según el pasto disponible.
+
+- **A (recomendada).** El plan cerrado tiene un tiempo de recuperación (por defecto, el máximo del
+  plan abierto). Con 2 o 3 pasadas, la app controla que **entre una pasada y la siguiente** cada
+  potrero descanse al menos ese tiempo, y avisa si no llega (riesgo de sobrepastoreo).
+- **B.** Otra cosa (contanos qué tiene que calcular o controlar).
+
+¿El tiempo de recuperación es **el mismo para todos los potreros** o puede ser **distinto en cada
+potrero**? *Recomendado para esta primera versión: el mismo para todos (el SPEC dejaba "distinto por
+potrero" para más adelante).*
+
+### 2.4 Probar otra fecha de salida (sobre la respuesta 2)
+
+En el plan abierto, los días de cada potrero salen de **la superficie y la calidad** (el puntaje de
+1 a 10). No se cargan kilos de pasto. Por eso, en el plan abierto la app hoy no puede decir "el pasto
+alcanza o no": eso lo calcula solo el plan cerrado.
+
+Cuando el productor prueba otra fecha de salida, ¿qué tiene que mostrar la app?
+
+- **A (recomendada).** En el plan abierto: cómo quedan **los descansos de los demás potreros**
+  (si siguen llegando a 60 o 120 días) y cuándo termina la vuelta. En el plan cerrado: cómo cambia el
+  **balance de raciones** (si sobra o falta pasto). La prueba no se guarda hasta que el productor
+  confirma.
+- **B.** Lo de A y, además, cargar **kilos de pasto por hectárea también en el plan abierto**, para
+  poder decir si alcanza. Es un dato más que el productor tiene que medir o estimar en cada potrero.

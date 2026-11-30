@@ -1,4 +1,4 @@
-# SPEC — HOLOS v1
+# SPEC — HOLOS v1.1 (en revisión)
 
 App de manejo holístico del pastoreo y monitoreo ambiental.
 
@@ -216,7 +216,7 @@ Entradas por potrero incluido: `sup_i` (ha), `cal_i` (1 a 10). Entradas del plan
 
 **PA-08 — Recuperación prevista.** `R_i(TR) = V(TR) − TP_i(TR)`, con valores redondeados. Si `R_i(TR) < TR` se emite la alerta AL-01.
 
-**PA-09 — Indicadores de referencia del curso.** Con TP sin redondear: `TPtot_i = TPmin_i + TPmax_i`; `sin_animales_i = dias_plan − TPtot_i`; `pct_pastoreo_i = TPtot_i / dias_plan`. Suponen una pasada rápida y una lenta en el plan. Se muestran rotulados como "referencia"; el dato operativo es el calendario.
+**PA-09 — Indicadores de referencia del curso.** Con TP sin redondear: `TPtot_i = TPmin_i + TPmax_i`; `sin_animales_i = dias_plan − TPtot_i`; `pct_pastoreo_i = TPtot_i / dias_plan × 100` (%). Suponen una pasada rápida y una lenta en el plan. Se muestran rotulados como "referencia"; el dato operativo es el calendario.
 
 **PA-10 — Tasa de crecimiento y TP vigente.** El plan tiene una lista de tramos (fecha desde, tasa). La tasa vigente en una fecha es la del último tramo con `fecha_desde ≤ fecha`; si no hay tramos es `rapida`.
 
@@ -303,7 +303,7 @@ Los períodos cuya entrada es posterior a `fecha_fin` se dibujan dentro de la fr
 
 **RG-03 — Desvío.** Para un movimiento vinculado: `desvio_dias = dias_reales − duracion_planificada`; `desvio_entrada = dias(entrada_planificada, entrada_real)`. Positivo = más largo o más tarde que el plan.
 
-**RG-04 — Recuperación real.** Para dos movimientos consecutivos en el mismo potrero: `recuperacion = dias(salida_anterior, entrada_siguiente)`. Si el intervalo cae en un plan abierto y `recuperacion < TR exigido` (PA-11), se emite AL-02. Para el último pastoreo, la recuperación en curso es `dias(salida, ahora)`.
+**RG-04 — Recuperación real.** Para dos movimientos consecutivos en el mismo potrero: `recuperacion = dias(salida_anterior, entrada_siguiente)`. Si la entrada siguiente cae dentro de un plan abierto (aunque la salida haya sido antes de su inicio) y `recuperacion < TR exigido` (PA-11), se emite AL-02. Para el último pastoreo, la recuperación en curso es `dias(salida, ahora)`.
 
 **RG-05 — Cosecha real.** `DA_cosechados = ev_rodeo × dias_reales`; `DAha_real = DA_cosechados / sup_i`. Por potrero y plan se acumulan todos sus movimientos.
 
@@ -731,7 +731,7 @@ Tolerancia: ±0.01 en valores con decimales; exacta en enteros, fechas y TP redo
 | TC-05 | CM-05 | Rodeo R1 | 19.2 + 5.6 = 24.8 EV; 190 cabezas |
 | TC-06 | CM-05 | Rodeo R2 | 97.6 + 17.64 + 21.28 + 3.45 = 139.97 EV |
 | TC-07 | CM-07 | R1, Potreros A | sup_celula 144.54 ha; carga 0.1716 EV/ha; 5.83 ha/EV |
-| TC-08 | CM-08 | R1 en discordia (7 ha) | 3.54 EV/ha; 27.1 cabezas/ha |
+| TC-08 | CM-08 | R1 en discordia (7 ha) | 3.54 EV/ha; 27.14 cabezas/ha |
 | TC-09 | CM-09 | 14.4 ; 0.4 ; 0.81 ; 12.0 ; 0 ; 0.5 ; 1.0 ; 1.02 | 15 ; 0.5 ; 1 ; 12 ; 0 ; 0.5 ; 1 ; 2 |
 | TC-10 | CM-10 | (2026-11-08, AM) a (2027-01-02, AM) | 55 días |
 | TC-11 | CM-10 | (2026-12-14, AM) a (2026-12-14, PM) | 0.5 días |
@@ -774,7 +774,7 @@ Plan: Potreros A, `TRmin = 60`, `TRmax = 120`, 2026-11-01 a 2027-04-29 (180 día
 
 **TC-25 (PA-08), modo `garantizada`, valores redondeados.** Puesto palma: `R(60) = 88 − 23 = 65`; `R(120) = 172 − 46 = 126`. Mallin: 76 y 148. Ningún potrero emite AL-01. Sin redondear, puesto palma da exactamente 60.00 y 120.00.
 
-**TC-26 (PA-09), modo `curso`.** Discordia: `TPtot = 18.82`; `sin_animales = 161.18`; `pct_pastoreo = 10.5 %`. Puesto palma: 53.78; 126.22; 29.9 %.
+**TC-26 (PA-09), modo `curso`.** Discordia: `TPtot = 18.82`; `sin_animales = 161.18`; `pct_pastoreo = 10.46 %`. Puesto palma: 53.78; 126.22; 29.88 %.
 
 **TC-27 (AL-07).** P. Compañero emite AL-07 en ambos modos para TPmin; en modo `curso` también para TPmax (0.81).
 
@@ -807,7 +807,7 @@ La vuelta 2 empieza con discordia el 2027-01-28 AM. Recuperación planificada de
 
 Plan: Potreros C, `a = 20`, 2027-05-01 a 2027-10-27 (180 días).
 
-**TC-40 (PC-01 a PC-04).** Potrero "2": `F = 32200`; `DAha = 115`; `DAT = 1610`. Potrero "7": `F = 64000`; `DAha = 400`; `DAT = 3200`. Totales: `Σ F = 501400` kg MS; `oferta = 25070` DA; `Σ sup = 264.5` ha; `n = 17`; `DAha_campo = 94.78`; `disp_campo = 1895.7`.
+**TC-40 (PC-01 a PC-04).** Potrero "2": `F = 32200`; `DAha = 115`; `DAT = 1610`. Potrero "7": `F = 64000`; `DAha = 400`; `DAT = 3200`. Totales: `Σ F = 501400` kg MS; `oferta = 25070` DA; `Σ sup = 264.5` ha; `n = 17`; `DAha_campo = 94.78`; `disp_campo = 1895.65`.
 
 **TC-41 (PC-05, PC-06, PC-09), `s = 1`.** Cada celda es "calculado → redondeado":
 
@@ -837,7 +837,7 @@ Suma sin redondear: 180.00 y 195.00. Suma redondeada: 188 y 206 → AL-05 en amb
 
 **TC-42 (PC-06), `s = 2`, reserva 15.** `TPsel` del potrero "2": 6.26 → 7; del "7": 12.45 → 13; del "12": 0.70 → 1; del "11": 0.68 → 1. Suma de `TPsel` sin redondear: 97.50; redondeada: 108.
 
-**TC-43 (PC-07, PC-08, PC-10), R1 todos los meses, reserva 15.** `demanda = 24.8 × 195 = 4836`; `balance = +20234`; `utilizacion_pct = 19.29`; estado `excedente` → AL-04; `dias_cubiertos = 1010.9`.
+**TC-43 (PC-07, PC-08, PC-10), R1 todos los meses, reserva 15.** `demanda = 24.8 × 195 = 4836`; `balance = +20234`; `utilizacion_pct = 19.29`; estado `excedente` → AL-04; `dias_cubiertos = 1010.89`.
 
 **TC-44 (PC-07, PC-08, PC-10), R2 todos los meses, reserva 15.** `demanda = 139.97 × 195 = 27294.15`; `balance = −2224.15`; `utilizacion_pct = 108.87`; estado `deficit` → AL-03; `dias_cubiertos = 179.11`.
 
@@ -975,3 +975,22 @@ Decisiones tomadas para poder especificar. Cambiarlas afecta solo a la regla ind
 | S-08 | La cantidad de muestras por potrero es libre (mínimo 1). | MO-04 |
 | S-09 | La tabla de equivalencias EV la provee el autor; la app trae solo dos filas de ejemplo. | CM-04 |
 | S-10 | Los indicadores "TP total" y "días sin animales" del curso se conservan como referencia. | PA-09 |
+
+---
+
+## 11. Decisiones del autor (v1.1)
+
+Respuestas del autor a `docs/preguntas-spec.md` (primera ronda). Las marcadas "pendiente" esperan una segunda ronda de preguntas y todavía no cambian las reglas de arriba.
+
+| Pregunta | Decisión | Reglas afectadas |
+|---|---|---|
+| 1. Entrada a un potrero fuera de orden | Los potreros que quedan sin usar se marcan "salteados" y su recuperación sigue contando desde su última salida real. Detalles: **pendiente**. | RG-01, RG-04 |
+| 2. Replanificar con el rodeo en otro potrero | El calendario nuevo arranca en la salida prevista del potrero actual (entrada real + días del plan). El productor puede cambiar esa fecha y ver el efecto. Detalles: **pendiente**. | CA-06 |
+| 3. Decimales de los casos de prueba | Se corrigen con 2 decimales: TC-08, TC-26, TC-40, TC-43. | Sección 7 |
+| 4. Descanso que empieza antes del plan | Se controla si la nueva entrada cae dentro del plan abierto. | RG-04 |
+| 5. Tasa de crecimiento | El autor señala un error conceptual: la tasa no se cambia día a día; las primeras pasadas usan el TR mínimo y las siguientes el máximo. **Pendiente** de definir la regla. | PA-10, PA-11, CA-02, CA-06, AL-08 |
+| 6. Potrero "pastoreado" en plan cerrado | Cuando el rodeo entró y salió tantas veces como selecciones tenía planificadas. | RG-06 |
+| 7. Replanificar a mitad de una selección | Se sigue en la selección en curso desde el potrero siguiente; si era el último, empieza la selección siguiente. | CA-06 |
+| 8. AL-07 en plan cerrado | Se evalúa con el TP de cada selección (`TPsel`). | AL-07 |
+| 9. Potrero bloqueado y fuera de plan | Se muestra `bloqueado`. | RG-06 |
+| 10 a 17. Confirmaciones | Confirmadas tal como están en `docs/discrepancias.md` (sección "Confirmadas"). | Varias |

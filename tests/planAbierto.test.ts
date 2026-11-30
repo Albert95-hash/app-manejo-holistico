@@ -115,11 +115,11 @@ describe('7.3 Plan abierto', () => {
     const d = fila(curso, 'discordia').referencia!
     cerca(d.tp_total, 18.82, 'discordia TPtot')
     cerca(d.sin_animales, 161.18, 'discordia sin_animales')
-    cerca(d.pct_pastoreo, 0.105, 'discordia pct_pastoreo')
+    cerca(d.pct_pastoreo, 10.46, 'discordia pct_pastoreo')
     const p = fila(curso, 'puesto palma').referencia!
     cerca(p.tp_total, 53.78, 'puesto palma TPtot')
     cerca(p.sin_animales, 126.22, 'puesto palma sin_animales')
-    cerca(p.pct_pastoreo, 0.299, 'puesto palma pct_pastoreo')
+    cerca(p.pct_pastoreo, 29.88, 'puesto palma pct_pastoreo')
   })
 
   it('TC-27 (AL-07) P. Compañero', () => {

@@ -11,6 +11,7 @@ import {
   evolucion,
   generarCalendarioAbierto,
   generarCalendarioCerrado,
+  recuperacionesReales,
   replanificarAbierto,
   salidaPeriodo,
   superficieCalculadaHa,
@@ -190,6 +191,17 @@ describe('Reglas sin caso en la sección 7', () => {
       estadoPotrero({ potrero_id, ahora: { fecha: '2027-05-20', turno: 'AM' }, plan: cerrado, movimientos: movsC }).estado
     expect(estadoC('2')).toBe('pastoreado')
     expect(estadoC('1')).toBe('ocupado')
+  })
+
+  it('RG-04 (v1.1) un descanso que empieza antes del plan se controla si la nueva entrada cae dentro', () => {
+    const movimientos = [mov('discordia', '2026-10-01', '2026-10-15'), mov('discordia', '2026-12-01', null)]
+    const plan = { fecha_inicio: ABIERTO.inicio, fecha_fin: ABIERTO.fin, tr_min: 60, tr_max: 120 }
+    const r = recuperacionesReales(movimientos, { plan_abierto: plan })
+    expect([r.recuperaciones[0].dias, r.recuperaciones[0].tr_exigido, r.recuperaciones[0].estado]).toEqual([47, 60, 'no_cumple'])
+    expect(r.alertas.map((a) => a.id)).toEqual(['AL-02'])
+    // Si la nueva entrada cae después del fin del plan, no se exige TR.
+    const fuera = recuperacionesReales([mov('discordia', '2027-04-01', '2027-04-10'), mov('discordia', '2027-05-10', null)], { plan_abierto: plan })
+    expect([fuera.recuperaciones[0].tr_exigido, fuera.alertas.length]).toEqual([null, 0])
   })
 
   it('MO-07 evolución ordenada por fecha de relevamiento', () => {

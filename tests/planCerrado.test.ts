@@ -41,7 +41,7 @@ describe('7.4 Plan cerrado', () => {
     cerca(p.suma_superficie, 264.5, 'Σ sup')
     expect(p.n).toBe(17)
     cerca(p.da_ha_campo, 94.78, 'DAha_campo')
-    cerca(p.disp_campo, 1895.7, 'disp_campo')
+    cerca(p.disp_campo, 1895.65, 'disp_campo')
   })
 
   it('TC-41 (PC-05, PC-06, PC-09) s = 1, reserva 0 y 15', () => {
@@ -118,7 +118,7 @@ describe('7.4 Plan cerrado', () => {
     cerca(b.utilizacion_pct, 19.29, 'utilizacion_pct')
     expect(b.estado).toBe('excedente')
     expect(b.alertas.map((a) => a.id)).toEqual(['AL-04'])
-    cerca(b.dias_cubiertos, 1010.9, 'dias_cubiertos')
+    cerca(b.dias_cubiertos, 1010.89, 'dias_cubiertos')
   })
 
   it('TC-44 (PC-07, PC-08, PC-10) R2 todos los meses, reserva 15', () => {
