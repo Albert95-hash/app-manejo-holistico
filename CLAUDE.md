@@ -21,7 +21,9 @@ prueba en la 7.
 - `npm run test:watch` — tests en modo observación.
 - `npm run typecheck` — TypeScript estricto, sin emitir.
 - `npm run dev` — la app en el navegador (`?hoy=2026-12-09` fija la fecha; `?pantalla=plan` abre una pantalla).
-- `npm run build` — typecheck + build de Vite.
+- `npm run build` — typecheck + build de Vite (incluye el service worker para usar sin conexión).
+- Publicación: `.github/workflows/publicar.yml` corre los tests, arma la app y la sube a la rama
+  `gh-pages` en cada push a `main` o a la rama de trabajo. GitHub Pages sirve esa rama.
 
 `npm test` tiene que terminar en verde. Las decisiones del autor están en la sección 11 del SPEC y
 las preguntas abiertas en `docs/preguntas-spec.md`.
