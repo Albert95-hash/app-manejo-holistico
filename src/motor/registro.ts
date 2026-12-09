@@ -55,21 +55,19 @@ export function periodosRegistrados(movimientos: Pick<MovimientoCalculado, 'peri
 
 /**
  * RG-01 (v1.1) — Períodos salteados: los vigentes sin registrar cuya entrada planificada es anterior
- * a la del último período vinculado a un movimiento real. No se guardan: se calculan.
+ * a la de algún período vinculado a un movimiento real. No se guardan: se calculan.
+ * Un período generado por una replanificación posterior (versión mayor que la del vinculado) no
+ * cuenta como salteado por ese vínculo: no existía cuando el rodeo entró (discrepancias I-11).
  */
 export function periodosSalteados(movimientos: MovimientoCalculado[], periodos: PeriodoCalculado[]): PeriodoCalculado[] {
   const registrados = periodosRegistrados(movimientos)
-  let frontera: number | null = null
-  for (const p of periodos) {
-    if (p.vigente && p.id !== undefined && registrados.has(p.id)) {
-      const e = instanteAMedios(entradaPeriodo(p))
-      if (frontera === null || e > frontera) frontera = e
-    }
-  }
-  if (frontera === null) return []
-  const limite = frontera
+  const vinculados = periodos.filter((p) => p.vigente && p.id !== undefined && registrados.has(p.id))
+  if (vinculados.length === 0) return []
   return periodos.filter(
-    (p) => p.vigente && !(p.id !== undefined && registrados.has(p.id)) && instanteAMedios(entradaPeriodo(p)) < limite,
+    (p) =>
+      p.vigente &&
+      !(p.id !== undefined && registrados.has(p.id)) &&
+      vinculados.some((v) => p.version <= v.version && instanteAMedios(entradaPeriodo(p)) < instanteAMedios(entradaPeriodo(v))),
   )
 }
 

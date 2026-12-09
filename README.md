@@ -2,7 +2,7 @@
 
 App de manejo holístico del pastoreo y monitoreo ambiental.
 
-Estado: motor de cálculo (`src/motor/`) y capa de datos (`src/datos/`) con sus tests. Todavía no hay interfaz. App para Android (tablet y teléfono).
+Estado: motor de cálculo (`src/motor/`), capa de datos (`src/datos/`) y primeras pantallas (`src/app/`): Hoy, Plan abierto, Mover rodeo, Registro (historial) y Ajustes. App para Android (tablet y teléfono). Para probarla: `npm run dev` y "Cargar el campo de ejemplo".
 
 - Especificación: [`SPEC.md`](SPEC.md)
 - Diferencias con el SPEC: [`docs/discrepancias.md`](docs/discrepancias.md)

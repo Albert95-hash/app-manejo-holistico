@@ -350,7 +350,9 @@ function prepararReplanificacion(
   const actualizados = periodos.map((p) => {
     if (!p.vigente || registrado(p)) return { ...p }
     const e = entradaMedios(p)
-    const reemplazado = e >= tMedios || (corte !== null && (movimiento && !vinculado ? e >= corte : e > corte))
+    // Con movimiento abierto manda el corte: los anteriores al vinculado quedan (salteados, RG-01)
+    // aunque su entrada planificada sea posterior a T (discrepancias I-11).
+    const reemplazado = corte === null ? e >= tMedios : vinculado ? e > corte : e >= corte
     return reemplazado ? { ...p, vigente: false } : { ...p }
   })
 

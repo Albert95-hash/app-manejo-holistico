@@ -48,6 +48,7 @@ autor quedan en la sección 11 del SPEC.
 | ID | Regla | Tema | Qué hace hoy el motor |
 |---|---|---|---|
 | I-10 | RG-01 | Si el rodeo vuelve a un potrero que ya pastoreó en esta vuelta, se vincula con su período de la vuelta siguiente y todo lo del medio queda "salteado". | Así, con la propuesta de replanificar. Conviene revisarlo cuando haya pantallas para probarlo. |
+| I-11 | RG-01 × CA-06 | Encontrado al armar la pantalla Hoy. Ejemplo: el rodeo saltea P. Casa y entra a P. Compañero, que estaba planificado para unos días después. Al replanificar, el calendario nuevo arranca a la salida prevista de P. Compañero, antes de la fecha que tenía planificada. | (1) Los períodos que genera una replanificación posterior a la entrada no cuentan como salteados por esa entrada: solo se saltea lo que ya estaba planificado (versión igual o anterior a la del período vinculado). (2) Al replanificar con el rodeo en un potrero, los salteados siguen vigentes aunque su fecha planificada sea posterior a la salida prevista: así quedan a la vista como salteados. Los casos de la sección 7 no cambian. |
 
 ## 5. Decisiones de la capa de datos (`src/datos/`)
 

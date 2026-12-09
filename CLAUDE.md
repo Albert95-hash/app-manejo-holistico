@@ -2,7 +2,8 @@
 
 App de manejo holístico del pastoreo y monitoreo ambiental (método Savory), para tablet y teléfonos
 Android (Chrome). Hoy el repo contiene el **motor de cálculo** (funciones puras en TypeScript) y la
-**capa de datos** (base local IndexedDB con Dexie, copias de seguridad y CSV). Todavía no hay interfaz.
+**capa de datos** (base local IndexedDB con Dexie, copias de seguridad y CSV) y la **interfaz** en React
+(pantallas Hoy, Plan abierto, Mover rodeo, Registro y Ajustes; Mapa y Monitoreo son provisorias).
 
 ## Fuente de verdad
 
@@ -19,6 +20,7 @@ prueba en la 7.
 - `npm test` — corre todos los tests (Vitest).
 - `npm run test:watch` — tests en modo observación.
 - `npm run typecheck` — TypeScript estricto, sin emitir.
+- `npm run dev` — la app en el navegador (`?hoy=2026-12-09` fija la fecha; `?pantalla=plan` abre una pantalla).
 - `npm run build` — typecheck + build de Vite.
 
 `npm test` tiene que terminar en verde. Las decisiones del autor están en la sección 11 del SPEC y
@@ -38,6 +40,12 @@ para qué sirve.
   lógico (`registros.ts`), reglas de guardado de SPEC 3 (`reglasGuardado.ts`), datos iniciales, copia
   de seguridad JSON, CSV y almacenamiento persistente. Tests en `tests/datos/` con una IndexedDB en
   memoria (`fake-indexeddb`).
+- `src/app/servicios/` — puente entre pantallas, motor y base (leer el plan, Hoy, mover rodeo,
+  replanificar, campo de ejemplo). Funciones probadas en `tests/app/`.
+- `src/app/ui/` — componentes React (`pantallas/`, `componentes/`); estilos en `src/app/estilos.css` con
+  los tokens de `docs/DISENO.md` (`data-tema="dia" | "noche"`). La coma decimal y las fechas dd/mm se
+  arman solo en `src/app/formato.ts`.
+- `docs/DISENO.md` — guía visual. Si choca con el SPEC, manda el SPEC.
 - `docs/discrepancias.md` — diferencias, interpretaciones y faltantes respecto del SPEC.
 
 ## Convenciones

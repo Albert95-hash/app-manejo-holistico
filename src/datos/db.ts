@@ -26,8 +26,14 @@ import type {
   Configuracion,
 } from '../motor/tipos'
 
-/** Configuración (SPEC 5.6): registro único con id fijo. */
-export type ConfiguracionGuardada = Configuracion & RegistroBase
+/** Tema de la interfaz (DISENO.md 2): se guarda en el dispositivo. */
+export type Tema = 'dia' | 'noche'
+
+/**
+ * Configuración (SPEC 5.6): registro único con id fijo. `tema` es de la interfaz (no es un campo
+ * indexado, así que no cambia el esquema).
+ */
+export type ConfiguracionGuardada = Configuracion & RegistroBase & { tema?: Tema }
 export const ID_CONFIGURACION = 'configuracion'
 
 export const NOMBRE_DB = 'holos'
