@@ -1,11 +1,13 @@
 // Pantalla Hoy (SPEC 3.0, DISENO.md 4): mapa con HUD, ficha del rodeo, indicadores, próximos
 // movimientos y el botón Mover rodeo con las alertas.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { dias, instanteCorto, num, numFijo } from '../../formato'
 import { atrasado, resumenHoy } from '../../servicios/hoy'
 import { deshacerUltimoMovimiento } from '../../servicios/movimientos'
 import type { Pantalla } from '../App'
+import { MapaCampo, type PotreroEnMapa } from '../componentes/MapaCampo'
 import { MapaEsquema } from '../componentes/MapaEsquema'
+import { TESELAS_POR_DEFECTO, urlTeselas } from '../../servicios/mapa'
 import { MoverRodeo } from '../componentes/MoverRodeo'
 import { colorTasa, ESTADOS, nombreTasa } from '../estados'
 import { useHolos } from '../estado'
@@ -17,9 +19,24 @@ export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
   const [seleccionado, setSeleccionado] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const r = useMemo(() => (ctx ? resumenHoy(ctx, instante) : null), [ctx, instante])
+  const [teselas, setTeselas] = useState(TESELAS_POR_DEFECTO)
+  useEffect(() => {
+    void urlTeselas(db).then(setTeselas)
+  }, [db])
+  // Mapa satelital si todos los potreros del plan están dibujados; si no, el esquema.
+  const enMapa = useMemo((): PotreroEnMapa[] | null => {
+    if (!ctx || !r) return null
+    const lista = r.estados.map((e) => {
+      const g = ctx.filas.find((x) => x.potrero.id === e.potrero_id)?.potrero.geometria
+      return g ? { id: e.potrero_id, nombre: e.nombre, geometria: g, superficie_ha: e.superficie_ha, estado: e.estado, tp_min: e.tp_min, tp_max: e.tp_max } : null
+    })
+    return lista.length > 0 && lista.every(Boolean) ? (lista as PotreroEnMapa[]) : null
+  }, [ctx, r])
   if (!ctx || !r) return null
 
   const actual = r.actual
+  const diaDelPlan =
+    r.fuera_de_fechas === 'antes' ? 'El plan todavía no empezó' : r.fuera_de_fechas === 'despues' ? 'El plan terminó' : `Día ${r.dia_del_plan} / ${r.dias_plan}`
   const prox = r.proximos[0]
   const pasado = atrasado(r, instante)
   const avance = actual?.dias_planificados ? Math.min(1, actual.dias_transcurridos / actual.dias_planificados) : 0
@@ -42,19 +59,24 @@ export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
   return (
     <div className="fila">
       <div className="hoy-principal" style={{ flex: '1 1 100%' }}>
-        <MapaEsquema
-          estados={r.estados}
-          rodeo={r.rodeo}
-          seleccionado={seleccionado}
-          alTocar={(id) => setSeleccionado(id === seleccionado ? null : id)}
-          arribaDerecha={
-            r.fuera_de_fechas === 'antes'
-              ? 'El plan todavía no empezó'
-              : r.fuera_de_fechas === 'despues'
-                ? 'El plan terminó'
-                : `Día ${r.dia_del_plan} / ${r.dias_plan}`
-          }
-        />
+        {enMapa ? (
+          <MapaCampo
+            potreros={enMapa}
+            urlTeselas={teselas}
+            seleccionado={seleccionado}
+            alTocar={(id) => setSeleccionado(id === seleccionado ? null : id)}
+            rodeo={r.actual ? { potrero_id: r.actual.potrero_id, nombre: r.rodeo } : null}
+            arribaDerecha={diaDelPlan}
+          />
+        ) : (
+          <MapaEsquema
+            estados={r.estados}
+            rodeo={r.rodeo}
+            seleccionado={seleccionado}
+            alTocar={(id) => setSeleccionado(id === seleccionado ? null : id)}
+            arribaDerecha={diaDelPlan}
+          />
+        )}
 
         <aside className="panel ficha">
           {elegido ? (

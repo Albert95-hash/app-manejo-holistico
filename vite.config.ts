@@ -29,6 +29,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        // SPEC 8.1 — La imagen satelital que ya se vio queda guardada y se ve sin conexión.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.hostname === 'server.arcgisonline.com' && url.pathname.includes('/tile/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'teselas-satelitales',
+              expiration: { maxEntries: 4000, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

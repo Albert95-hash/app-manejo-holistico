@@ -61,11 +61,11 @@ export function App() {
   else if (pantalla === 'equivalencias') contenido = <Equivalencias volver={() => setPantalla(volverA)} />
   else if (pantalla === 'campos') contenido = <Campos verCelula={() => setPantalla('hoy')} />
   else if (campos.length === 0) contenido = <Bienvenida irAAjustes={() => setPantalla('ajustes')} irACampos={() => setPantalla('campos')} />
+  else if (pantalla === 'mapa') contenido = <MapaPantalla />
   else if (!ctx) contenido = <SinPlan irACampos={() => setPantalla('campos')} />
   else if (pantalla === 'hoy') contenido = <Hoy key={ctx.plan.id} ir={setPantalla} />
   else if (pantalla === 'plan') contenido = <PlanPantalla key={ctx.plan.id} irATabla={() => irATabla('plan')} />
   else if (pantalla === 'registro') contenido = <Registro />
-  else if (pantalla === 'mapa') contenido = <MapaPantalla />
   else contenido = <Monitoreo />
 
   const selector = <SelectorCelula administrar={() => setPantalla('campos')} />

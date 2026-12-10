@@ -208,7 +208,7 @@ export async function guardarPotreroSimple(db: HolosDB, datos: DatosPotrero, rel
   return potrero
 }
 
-async function sumarAPlanesAbiertos(db: HolosDB, potrero: Potrero, reloj: Reloj): Promise<void> {
+export async function sumarAPlanesAbiertos(db: HolosDB, potrero: Potrero, reloj: Reloj): Promise<void> {
   const planes = (await vigentes(db.planes, { indice: 'celula_id', valor: potrero.celula_id as string })).filter((p) => p.estado !== 'finalizado')
   for (const plan of planes) {
     const pps = await vigentes(db.planPotreros, { indice: 'plan_id', valor: plan.id })

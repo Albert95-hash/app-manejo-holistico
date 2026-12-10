@@ -4,7 +4,7 @@ App de manejo holístico del pastoreo y monitoreo ambiental (método Savory), pa
 Android (Chrome). Hoy el repo contiene el **motor de cálculo** (funciones puras en TypeScript) y la
 **capa de datos** (base local IndexedDB con Dexie, copias de seguridad y CSV) y la **interfaz** en React
 (pantallas Hoy, Plan abierto con composición del rodeo, Mover rodeo, Registro, Campos, Tabla de equivalencias EV y Ajustes, con selector de campo y célula;
-Mapa y Monitoreo son provisorias). Varios campos independientes, cada uno con varias células (SPEC 11, v1.2).
+Mapa satelital con importación KML/KMZ/GeoJSON; Monitoreo es provisoria). Varios campos independientes, cada uno con varias células (SPEC 11, v1.2).
 
 ## Fuente de verdad
 
@@ -41,7 +41,7 @@ para qué sirve.
   `tests/datos.ts`. `tests/reglasSinCaso.test.ts` cubre reglas que la sección 7 no prueba.
 - `src/datos/` — base local (`db.ts`, una tabla por entidad de SPEC 5), operaciones comunes con borrado
   lógico (`registros.ts`), reglas de guardado de SPEC 3 (`reglasGuardado.ts`), datos iniciales, copia
-  de seguridad JSON, CSV y almacenamiento persistente. Tests en `tests/datos/` con una IndexedDB en
+  de seguridad JSON, CSV, KML/GeoJSON (`geo.ts`) y almacenamiento persistente. Tests en `tests/datos/` con una IndexedDB en
   memoria (`fake-indexeddb`).
 - `src/app/servicios/` — puente entre pantallas, motor y base (leer el plan, Hoy, mover rodeo,
   replanificar, campos y células, rodeo y tabla EV, campo de ejemplo). Funciones probadas en `tests/app/`.

@@ -191,6 +191,8 @@ export interface CambioPotrero {
   plan_potrero_id: string
   incluido: boolean
   calidad: number | null
+  /** Volver a copiar la superficie actual del potrero (CM-03), por ejemplo tras dibujarlo en el mapa. */
+  actualizar_superficie?: boolean
 }
 
 /**
@@ -218,7 +220,7 @@ export async function guardarPlanAbierto(
     const c = potreros.find((p) => p.plan_potrero_id === f.pp.id)
     if (!c) return f
     // CM-03: al incluir un potrero se copia su superficie actual.
-    const superficie_ha = c.incluido && !f.pp.incluido ? superficiePotrero(f.potrero) ?? f.pp.superficie_ha : f.pp.superficie_ha
+    const superficie_ha = c.incluido && (!f.pp.incluido || c.actualizar_superficie) ? superficiePotrero(f.potrero) ?? f.pp.superficie_ha : f.pp.superficie_ha
     return { ...f, pp: { ...f.pp, incluido: c.incluido, calidad: c.calidad, superficie_ha, orden: ordenDe.get(f.pp.id) ?? 1000 + potreros.indexOf(c) } }
   })
   const tabla = calcularTabla(datos, filas)

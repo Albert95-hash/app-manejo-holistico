@@ -118,6 +118,8 @@ Prototipo `Mapa · Calle`: un campo de ejemplo en la Comarca Andina.
   - Abajo a la derecha: escala gráfica y brújula con GPS.
 - Al tocar un potrero se abre su ficha (SPEC 3.1). Falta diseñarla.
 
+**Estado actual (implementado):** mapa satelital (Leaflet + Esri World Imagery) con los potreros dibujados, colores de estado, etiqueta MP-01 (completa o solo el nombre según el zoom), marcador del rodeo, GPS (botón de la mira, arriba a la derecha) y ficha al tocar. Sin conexión y sin imagen guardada, fondo liso con el aviso "Sin imagen satelital". En Hoy se usa el mismo mapa cuando todos los potreros del plan están dibujados; si no, el esquema. En el teléfono, en la pantalla Mapa el mapa va primero. **Pendiente:** mapa de calles y selector de capas, flechas de rotación, perímetro del campo, escala, dibujar y editar vértices en la app, puntos de interés, selector de plan en borrador y "Guardar mapa del campo".
+
 Nota: el prototipo `Mapa · Calle` está solo en modo noche. Al construirlo, aplicar los mismos tokens de los dos temas que en Hoy.
 
 ## 6. Pendiente de diseño

@@ -1160,6 +1160,143 @@ tr.excluido td {
   }
 }
 
+
+/* ---------- Mapa satelital (Leaflet) ---------- */
+
+.mapa-real .mapa-leaflet {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--map-bg);
+  font: inherit;
+}
+
+/* Los controles de Leaflet quedan debajo de los HUD y de los diálogos. */
+.mapa-real .leaflet-pane,
+.mapa-real .leaflet-top,
+.mapa-real .leaflet-bottom {
+  z-index: 1;
+}
+.mapa-real .leaflet-top.leaflet-left {
+  top: 56px;
+}
+.mapa-real .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
+.mapa-real .leaflet-control-attribution {
+  font-size: 10px;
+  background: var(--overlay);
+  color: var(--muted);
+}
+.mapa-real .hud-abajo-izq {
+  bottom: 22px;
+}
+.mapa-real .hud {
+  z-index: 3;
+}
+
+.potrero-mapa {
+  stroke: #ffffff;
+  stroke-opacity: 0.95;
+  fill-opacity: 0.45;
+  fill: var(--e-pendiente);
+  cursor: pointer;
+}
+.potrero-mapa.estado-ocupado { fill: var(--e-ocupado); fill-opacity: 0.6; }
+.potrero-mapa.estado-en_recuperacion { fill: var(--e-recuperacion); }
+.potrero-mapa.estado-recuperado { fill: var(--e-recuperado); }
+.potrero-mapa.estado-pendiente { fill: var(--e-pendiente); }
+.potrero-mapa.estado-pastoreado { fill: var(--e-pastoreado); fill-opacity: 0.6; }
+.potrero-mapa.estado-fuera_de_plan { fill-opacity: 0.08; stroke-dasharray: 6 5; }
+.potrero-mapa.estado-bloqueado { fill: var(--e-bloqueado); fill-opacity: 0.55; }
+.potrero-mapa.sin-estado { fill: #ffffff; fill-opacity: 0.12; }
+.potrero-mapa.elegido { stroke: var(--acento); stroke-opacity: 1; fill-opacity: 0.65; }
+
+.mapa-real .etiqueta-potrero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto !important;
+  height: auto !important;
+  transform-origin: center;
+  translate: -50% -50%;
+  white-space: nowrap;
+  text-align: center;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.25;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.etiqueta-potrero strong {
+  font-size: 13px;
+}
+.etiqueta-potrero .det {
+  font-size: 11px;
+  opacity: 0.95;
+}
+.etiqueta-potrero .marcador-rodeo {
+  text-shadow: none;
+}
+.etiqueta-potrero.solo-nombre .det,
+.etiqueta-potrero.oculta {
+  display: none;
+}
+
+.hud-gps {
+  position: absolute;
+  right: 14px;
+  top: 64px;
+  z-index: 3;
+  background: var(--panel);
+}
+.hud-gps.activo {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+.hud-gps-error {
+  right: 70px;
+  top: 64px;
+  color: var(--warn-text);
+}
+.gps-punto {
+  fill: #2b7fff;
+  fill-opacity: 1;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.gps-precision {
+  fill: #2b7fff;
+  fill-opacity: 0.12;
+  stroke: #2b7fff;
+  stroke-width: 1;
+}
+
+.item-importar {
+  grid-template-columns: 1fr minmax(200px, 1.2fr) !important;
+}
+.item-importar[data-omitir='true'] {
+  opacity: 0.5;
+}
+.item-importar select {
+  min-height: 48px;
+  border-radius: var(--radio-chip);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 10px;
+  font-size: 15px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .item-importar {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* ---------- Teléfono ---------- */
 
 @media (max-width: 760px) {
@@ -1231,6 +1368,16 @@ tr.excluido td {
   .hoy-principal .ficha,
   .hoy-principal .accion {
     order: -1;
+  }
+  /* En la pantalla Mapa, el mapa va primero. */
+  .pantalla-mapa .ficha {
+    order: 0;
+  }
+  .mapa-real {
+    min-height: 62vh !important;
+  }
+  .mapa-real .hud-texto-largo {
+    display: none;
   }
 }
 

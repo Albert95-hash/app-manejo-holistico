@@ -66,7 +66,7 @@ Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar 
 | DT-01 | Nombres de potrero repetidos (SPEC 3.1) | Se comparan sin distinguir mayúsculas, tildes ni espacios de más (misma normalización que MO-02): "Discordia" y " discordia" son el mismo nombre. |
 | DT-02 | Copia de seguridad (SPEC 8.2) | Incluye los registros borrados lógicamente, para poder restaurarlos después. Las fotos van dentro del JSON (base64). Importar es todo o nada. |
 | DT-03 | Activar un plan con otro activo en la célula (SPEC 5.3) | Se rechaza con un mensaje; el productor finaliza el anterior primero. |
-| DT-04 | `url_teselas` inicial (SPEC 5.6) | Vacía: se define cuando se haga el mapa. |
+| DT-04 | `url_teselas` inicial (SPEC 5.6) | Vacía en la base; la app usa Esri World Imagery (satelital, con su atribución) mientras esté vacía. Las teselas que ya se vieron quedan en el dispositivo (hasta 4000, 180 días) y se ven sin conexión. Falta "Guardar mapa del campo" (descarga del rectángulo del campo, SPEC 8.1): antes hay que revisar las condiciones de uso del proveedor para descargas sin conexión. |
 | DT-05 | Formato CSV (SPEC 8.2) | Excel en español: punto y coma, coma decimal, BOM. Agregado al SPEC 8.2. |
 | DT-06 | Nombres de campo y de célula (v1.2) | No se repiten (campos en toda la app; células dentro del campo), con la misma normalización que DT-01. |
 | DT-07 | Borrar un campo o una célula (v1.2) | Borrado lógico en cascada: el campo se lleva células, rodeos, potreros y planes. Al borrar una célula sus potreros quedan en el campo sin célula. Un potrero con movimientos no se borra. |
@@ -74,6 +74,9 @@ Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar 
 | DT-10 | Cargar el rodeo de un mes (SPEC 3.2 paso 3, CM-06) | Un mes sin composición propia muestra "igual a" el mes que rige y, al editarlo, arranca con una copia de ese mes (SPEC 5.3: "al crear un mes nuevo se copia la del anterior"). "Aplicar también a los meses siguientes" borra la composición propia de los meses posteriores para que rija la del mes guardado. "Usar el rodeo del mes anterior" borra la propia del mes. |
 | DT-11 | EV corregido a mano (CM-04) | Se respeta aunque cambien el peso o la tabla; si se borra el número, vuelve a buscarse en la tabla. No se guarda una fila sin EV. Cambiar la tabla no modifica los rodeos ya guardados ni los movimientos registrados (tienen su copia del EV, RG-01). |
 | DT-12 | Filas de la tabla de equivalencias | Mismas validaciones que la importación CSV; además no se aceptan dos rangos de peso que se superpongan para la misma categoría y estado (CM-04 tomaría la primera). Se pueden crear y renombrar categorías (SPEC 5.2: "Editables"). |
+| DT-13 | Importar potreros (SPEC 3.1) | KML (Google Earth), KMZ y GeoJSON. Un polígono por lugar; si un lugar tiene varios, se numeran. Puntos y líneas se informan y no se cargan. La app propone a qué potrero existente va cada dibujo (mismo nombre, o una palabra parecida —admite errores de tipeo— y superficie a ±15 %) y el productor lo confirma. Al vincular se conserva el nombre de la app; la superficie declarada se mantiene salvo que se elija usar la del dibujo. |
+| DT-14 | Superficie del plan tras cambiar un potrero (CM-03) | El plan guarda la copia de la superficie al incluir el potrero. Si después cambia (dibujo, Campos), la pantalla Plan avisa y ofrece "Usar la superficie actual"; se aplica al guardar el plan (replanifica). |
+| DT-15 | Etiquetas en el mapa (MP-01) | Si la etiqueta completa no entra en el potrero con el zoom actual, solo el nombre; si tampoco entra el nombre (potreros muy chicos vistos de lejos), se oculta hasta acercarse (el potrero se sigue pudiendo tocar). La etiqueta va en el punto interior más alejado del borde. |
 | DT-09 | Célula elegida en el selector | Se guarda en la configuración (`celula_activa_id`, campo opcional sin índice: no cambia la versión de la base). |
 
 ## 6. Fuera del motor (no implementado a propósito)
@@ -83,5 +86,5 @@ Partes de reglas que son de persistencia o de interfaz:
 - CM-03: guardar la copia de `sup` en el plan al incluir el potrero (lo hace `src/app/servicios/plan.ts`).
 - MO-02: crear la especie en el catálogo al guardar la muestra (el motor solo normaliza y busca).
 - CA-05: pedir confirmación al regenerar.
-- MP-01: mostrar solo el nombre cuando la etiqueta no entra por el zoom.
+- MP-01: mostrar solo el nombre cuando la etiqueta no entra por el zoom (hecho en la interfaz, DT-15).
 - Validaciones de formularios de la sección 3 (nombres únicos, mínimo de vértices, rangos de calidad).

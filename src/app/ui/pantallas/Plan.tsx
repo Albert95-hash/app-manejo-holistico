@@ -2,7 +2,7 @@
 // resultado (tabla PA con la fórmula de cada número al tocarlo) y calendario. Los números se
 // recalculan al instante; "Guardar" replanifica conservando lo ya ocurrido (CA-06).
 import { useMemo, useState } from 'react'
-import { diasPlan } from '../../../motor/comunes'
+import { diasPlan, superficiePotrero } from '../../../motor/comunes'
 import type { FilaPlanAbierto, ResultadoPlanAbierto } from '../../../motor/planAbierto'
 import type { ModoRecuperacion, PeriodoCalculado } from '../../../motor/tipos'
 import { fechaLarga, num, numFijo } from '../../formato'
@@ -25,6 +25,8 @@ interface Item {
   pp_id: string
   incluido: boolean
   calidad: number | null
+  /** Tomar la superficie actual del potrero (cambió en el mapa o en Campos). */
+  nueva_sup?: boolean
 }
 
 type Celda = { potrero_id: string; campo: 'f' | 'tp_min' | 'tp_max' | 'rec_min' | 'rec_max' } | { potrero_id: null; campo: 'vuelta_min' | 'vuelta_max' | 'pp' }
@@ -57,7 +59,8 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
     return items.flatMap((it, i) => {
       const f = ctx.filas.find((x) => x.pp.id === it.pp_id)
       if (!f) return []
-      return [{ ...f, pp: { ...f.pp, incluido: it.incluido, calidad: it.calidad, orden: it.incluido ? ++orden : 1000 + i } }]
+      const superficie_ha = it.nueva_sup ? (superficiePotrero(f.potrero) ?? f.pp.superficie_ha) : f.pp.superficie_ha
+      return [{ ...f, pp: { ...f.pp, incluido: it.incluido, calidad: it.calidad, superficie_ha, orden: it.incluido ? ++orden : 1000 + i } }]
     })
   }, [ctx, items])
 
@@ -111,7 +114,7 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
     setGuardando(true)
     setMensaje(null)
     try {
-      await guardarPlanAbierto(db, ctx, datos, items.map((it) => ({ plan_potrero_id: it.pp_id, incluido: it.incluido, calidad: it.calidad })))
+      await guardarPlanAbierto(db, ctx, datos, items.map((it) => ({ plan_potrero_id: it.pp_id, incluido: it.incluido, calidad: it.calidad, actualizar_superficie: it.nueva_sup })))
       await recargar()
       setMensaje({ tipo: 'ok', texto: 'Plan guardado y calendario actualizado.' })
     } catch (e) {
@@ -203,6 +206,7 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
             {incl.length} incluidos · {num(incl.reduce((s, f) => s + f.pp.superficie_ha, 0))} ha
           </span>
         </header>
+        <AvisoSuperficies ctx={ctx} items={items} marcar={(ids) => setItems(items.map((it) => (ids.includes(it.pp_id) ? { ...it, nueva_sup: true } : it)))} />
         <div className="secundario">Tildá los que entran, ajustá la calidad (1 a 10) y ordená la secuencia con las flechas. Los números de abajo cambian al instante.</div>
         <div className="seccion" style={{ gap: 6 }}>
           {items.map((it, i) => {
@@ -477,4 +481,25 @@ function formula(c: Celda, t: ResultadoPlanAbierto, d: DatosPlanAbierto): string
       return `PA-08 · Descanso previsto = vuelta − TP = ${num(v, 1)} − ${num(tp, 1)} = ${num(r, 1)} días. Necesita ${tr}: ${r + 1e-9 >= (tr ?? 0) ? 'cumple' : 'no cumple (AL-01)'}.`
     }
   }
+}
+
+/** CM-03: el plan guarda la superficie de cada potrero al incluirlo. Si después cambió (dibujo en el mapa, Campos), avisa y deja usar la nueva. */
+function AvisoSuperficies({ ctx, items, marcar }: { ctx: NonNullable<ReturnType<typeof useHolos>['ctx']>; items: Item[]; marcar: (ids: string[]) => void }) {
+  const distintas = items.flatMap((it) => {
+    const f = ctx.filas.find((x) => x.pp.id === it.pp_id)
+    const actual = f ? superficiePotrero(f.potrero) : null
+    return it.incluido && !it.nueva_sup && f && actual != null && Math.abs(actual - f.pp.superficie_ha) > 0.005 ? [{ id: it.pp_id, f, actual }] : []
+  })
+  if (distintas.length === 0) return null
+  return (
+    <div className="alerta">
+      <div>
+        <strong>{distintas.length === 1 ? '1 potrero cambió' : `${distintas.length} potreros cambiaron`} de superficie</strong> (por el dibujo en el mapa o en
+        Campos). El plan sigue con la que tenían al incluirlos: {distintas.map((d) => `${d.f.potrero.nombre} ${num(d.f.pp.superficie_ha)} → ${num(d.actual)} ha`).join(' · ')}.
+      </div>
+      <button className="boton" onClick={() => marcar(distintas.map((d) => d.id))}>
+        Usar la superficie actual
+      </button>
+    </div>
+  )
 }
