@@ -953,6 +953,94 @@ tr.excluido td {
   opacity: 0.8;
 }
 
+
+/* ---------- Campos y células ---------- */
+
+.punto-celula {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: middle;
+  flex: none;
+}
+
+.selector-celula {
+  max-width: 340px;
+  min-width: 0;
+}
+
+.selector-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selector-campo {
+  font-weight: 700;
+}
+
+.opciones-celula {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.opciones-celula button {
+  min-height: 64px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: inherit;
+  text-align: left;
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+}
+
+.opciones-celula button[aria-pressed='true'] {
+  border: 2px solid var(--acento);
+}
+
+.opciones-celula small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lista-movimientos .item.item-celula {
+  grid-template-columns: 1fr auto;
+}
+
+.colores {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.colores button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+
+.colores button[aria-pressed='true'] {
+  border-color: var(--text);
+  outline: 2px solid var(--panel);
+  outline-offset: -6px;
+}
+
 /* ---------- Teléfono ---------- */
 
 @media (max-width: 760px) {
@@ -967,8 +1055,16 @@ tr.excluido td {
     gap: 8px;
   }
   .barra-datos .chip-sup,
-  .texto-tema {
+  .texto-tema,
+  .selector-campo,
+  .selector-campo + .sep {
     display: none;
+  }
+  .selector-celula {
+    max-width: 46vw;
+  }
+  .lista-movimientos .item.item-celula {
+    grid-template-columns: 1fr;
   }
   .nav-inferior {
     display: grid;
@@ -1016,5 +1112,26 @@ tr.excluido td {
   .hoy-principal .ficha,
   .hoy-principal .accion {
     order: -1;
+  }
+}
+
+/* Tablet apaisada: la barra entra en una sola línea con el selector de célula. */
+@media (max-width: 1400px) {
+  .texto-tema,
+  .logo-texto,
+  .barra-datos .chip-sup {
+    display: none;
+  }
+  .selector-celula {
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 760px) {
+  .logo-texto {
+    display: inline;
+  }
+  .barra-datos .chip-ok {
+    display: none;
   }
 }

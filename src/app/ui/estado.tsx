@@ -7,15 +7,22 @@ import { pedirAlmacenamientoPersistente } from '../../datos/almacenamiento'
 import type { Instante } from '../../motor/tipos'
 import { instanteDe } from '../formato'
 import { leerContexto, type ContextoPlan } from '../servicios/contexto'
+import { celulaElegida, elegirCelula, listarCampos, type CampoResumen } from '../servicios/campos'
 
 export const db = new HolosDB()
 
 interface Holos {
   db: HolosDB
-  /** Null mientras carga o si no hay plan. */
+  /** Null mientras carga o si la célula elegida no tiene plan. */
   ctx: ContextoPlan | null
+  /** Todos los campos con sus células (para el selector). */
+  campos: CampoResumen[]
+  /** Célula elegida en el selector (null si no hay ninguna). */
+  celulaId: string | null
   cargando: boolean
   recargar: () => Promise<void>
+  /** Cambia de célula (y de campo) y recarga. */
+  elegir: (celulaId: string | null) => Promise<void>
   ahora: Date
   instante: Instante
   tema: Tema
@@ -46,13 +53,27 @@ function relojInicial(): () => Date {
 export function ProveedorHolos({ children }: { children: ReactNode }) {
   const [reloj] = useState(relojInicial)
   const [ctx, setCtx] = useState<ContextoPlan | null>(null)
+  const [campos, setCampos] = useState<CampoResumen[]>([])
+  const [celulaId, setCelulaId] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
   const [ahora, setAhora] = useState(reloj)
   const [tema, setTema] = useState<Tema>('dia')
 
   const recargar = useCallback(async () => {
-    setCtx(await leerContexto(db))
+    const id = await celulaElegida(db)
+    const [lista, c] = await Promise.all([listarCampos(db), id ? leerContexto(db, id) : Promise.resolve(null)])
+    setCampos(lista)
+    setCelulaId(id)
+    setCtx(c)
   }, [])
+
+  const elegir = useCallback(
+    async (id: string | null) => {
+      await elegirCelula(db, id)
+      await recargar()
+    },
+    [recargar],
+  )
 
   useEffect(() => {
     ;(async () => {
@@ -77,7 +98,7 @@ export function ProveedorHolos({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <Contexto.Provider value={{ db, ctx, cargando, recargar, ahora, instante: instanteDe(ahora), tema, cambiarTema }}>
+    <Contexto.Provider value={{ db, ctx, campos, celulaId, cargando, recargar, elegir, ahora, instante: instanteDe(ahora), tema, cambiarTema }}>
       {children}
     </Contexto.Provider>
   )

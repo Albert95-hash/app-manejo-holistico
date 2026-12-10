@@ -30,10 +30,15 @@ import type {
 export type Tema = 'dia' | 'noche'
 
 /**
- * Configuración (SPEC 5.6): registro único con id fijo. `tema` es de la interfaz (no es un campo
- * indexado, así que no cambia el esquema).
+ * Configuración (SPEC 5.6): registro único con id fijo. `tema` y `celula_activa_id` son de la
+ * interfaz (no son campos indexados, así que no cambian el esquema).
  */
-export type ConfiguracionGuardada = Configuracion & RegistroBase & { tema?: Tema }
+export type ConfiguracionGuardada = Configuracion &
+  RegistroBase & {
+    tema?: Tema
+    /** Célula elegida en el selector (varios campos y células, decisión del autor v1.2). */
+    celula_activa_id?: string | null
+  }
 export const ID_CONFIGURACION = 'configuracion'
 
 export const NOMBRE_DB = 'holos'

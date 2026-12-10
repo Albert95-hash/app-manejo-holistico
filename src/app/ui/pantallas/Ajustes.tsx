@@ -4,19 +4,19 @@ import { useEffect, useState } from 'react'
 import { estadoAlmacenamiento, pedirAlmacenamientoPersistente, type EstadoAlmacenamiento } from '../../../datos/almacenamiento'
 import { exportarCopia, importarCopia, leerCopia, nombreArchivoCopia, resumenCopia } from '../../../datos/copiaSeguridad'
 import { fechaLarga, num } from '../../formato'
-import { borrarTodo, cargarCampoEjemplo, hayCampo } from '../../servicios/ejemplo'
+import { borrarTodo, cargarCampoEjemplo, hayCampoEjemplo } from '../../servicios/ejemplo'
 import { cargarDatosIniciales } from '../../../datos/datosIniciales'
 import { useHolos } from '../estado'
 
 export function Ajustes({ volver }: { volver: () => void }) {
-  const { db, instante, recargar, tema, cambiarTema } = useHolos()
+  const { db, instante, recargar, tema, cambiarTema, elegir } = useHolos()
   const [almac, setAlmac] = useState<EstadoAlmacenamiento | null>(null)
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const [campo, setCampo] = useState(false)
 
   const actualizarEstado = async () => {
     setAlmac(await estadoAlmacenamiento())
-    setCampo(await hayCampo(db))
+    setCampo(await hayCampoEjemplo(db))
   }
   useEffect(() => {
     void actualizarEstado()
@@ -50,10 +50,10 @@ export function Ajustes({ volver }: { volver: () => void }) {
 
   const ejemplo = async () => {
     try {
-      await cargarCampoEjemplo(db, instante)
-      await recargar()
+      const celulaId = await cargarCampoEjemplo(db, instante)
+      await elegir(celulaId)
       await actualizarEstado()
-      setMensaje({ tipo: 'ok', texto: 'Campo de ejemplo cargado.' })
+      setMensaje({ tipo: 'ok', texto: 'Campo de ejemplo cargado junto a tus campos. Cambiá de campo con el selector de arriba.' })
     } catch (e) {
       setMensaje({ tipo: 'error', texto: (e as Error).message })
     }

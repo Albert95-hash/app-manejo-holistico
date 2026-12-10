@@ -73,6 +73,7 @@ Faltan definir los colores de `pastoreado`, `fuera_de_plan` y `bloqueado` (RG-06
 **Barra superior**, de izquierda a derecha:
 
 1. Logo HOLOS.
+1b. Selector "Campo · Célula" (v1.2) con el punto de color de la célula. Al tocarlo se abre la lista de campos con sus células (rodeo, potreros, estado del plan) y el acceso a "Administrar campos, células y potreros". En la tablet (hasta 1400 px de ancho) se ocultan el texto "HOLOS", el chip de hectáreas y el texto del botón de tema para que la barra entre en una línea; en el teléfono se muestra solo el nombre de la célula.
 2. Navegación con las cinco entradas del SPEC 3: Hoy, Mapa, Plan, Registro, Monitoreo.
 3. Chips de superficie de la célula, clima (última lluvia y temperatura) y plan activo con su vuelta.
 4. Botón de modo día / noche.

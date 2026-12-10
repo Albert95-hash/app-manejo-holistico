@@ -8,6 +8,9 @@ import { useHolos } from './estado'
 import { IcAjustes, IcHoy, IcMapa, IcMonitoreo, IcPlan, IcRegistro, Logo, Luna, Sol } from './iconos'
 import { Ajustes } from './pantallas/Ajustes'
 import { Bienvenida } from './pantallas/Bienvenida'
+import { Campos } from './pantallas/Campos'
+import { SinPlan } from './pantallas/SinPlan'
+import { SelectorCelula } from './componentes/SelectorCelula'
 import { Hoy } from './pantallas/Hoy'
 import { MapaPantalla } from './pantallas/Mapa'
 import { Monitoreo } from './pantallas/Monitoreo'
@@ -15,7 +18,7 @@ import { PlanPantalla } from './pantallas/Plan'
 import { Registro } from './pantallas/Registro'
 import { resumenHoy } from '../servicios/hoy'
 
-export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'ajustes'
+export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'ajustes' | 'campos'
 
 const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
   { id: 'hoy', nombre: 'Hoy', icono: IcHoy },
@@ -27,18 +30,18 @@ const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
 
 function pantallaInicial(): Pantalla {
   const p = new URLSearchParams(location.search).get('pantalla')
-  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'ajustes'] as const).find((x) => x === p) ?? 'hoy'
+  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'ajustes', 'campos'] as const).find((x) => x === p) ?? 'hoy'
 }
 
 export function App() {
-  const { ctx, cargando, ahora, instante, tema, cambiarTema } = useHolos()
+  const { ctx, campos, cargando, ahora, instante, tema, cambiarTema } = useHolos()
   const [pantalla, setPantalla] = useState<Pantalla>(pantallaInicial)
 
   let chipPlan: string | null = null
   if (ctx) {
     try {
       const r = resumenHoy(ctx, instante)
-      chipPlan = `Plan ${ctx.plan.tipo}` + (r.vuelta ? ` · Vuelta ${r.vuelta.numero} ${nombreTasa(r.vuelta.tasa)}` : '')
+      chipPlan = `Plan ${ctx.plan.tipo}${ctx.plan.estado === 'borrador' ? ' (borrador)' : ''}` + (r.vuelta ? ` · Vuelta ${r.vuelta.numero} ${nombreTasa(r.vuelta.tasa)}` : '')
     } catch {
       chipPlan = `Plan ${ctx.plan.tipo}`
     }
@@ -49,20 +52,25 @@ export function App() {
   let contenido: ReactNode
   if (cargando) contenido = <div className="panel">Cargando…</div>
   else if (pantalla === 'ajustes') contenido = <Ajustes volver={() => setPantalla('hoy')} />
-  else if (!ctx) contenido = <Bienvenida irAAjustes={() => setPantalla('ajustes')} />
-  else if (pantalla === 'hoy') contenido = <Hoy ir={setPantalla} />
-  else if (pantalla === 'plan') contenido = <PlanPantalla />
+  else if (pantalla === 'campos') contenido = <Campos verCelula={() => setPantalla('hoy')} />
+  else if (campos.length === 0) contenido = <Bienvenida irAAjustes={() => setPantalla('ajustes')} irACampos={() => setPantalla('campos')} />
+  else if (!ctx) contenido = <SinPlan irACampos={() => setPantalla('campos')} />
+  else if (pantalla === 'hoy') contenido = <Hoy key={ctx.plan.id} ir={setPantalla} />
+  else if (pantalla === 'plan') contenido = <PlanPantalla key={ctx.plan.id} />
   else if (pantalla === 'registro') contenido = <Registro />
   else if (pantalla === 'mapa') contenido = <MapaPantalla />
   else contenido = <Monitoreo />
+
+  const selector = <SelectorCelula administrar={() => setPantalla('campos')} />
 
   return (
     <div className="app">
       <header className="barra">
         <div className="logo">
           <Logo />
-          HOLOS
+          <span className="logo-texto">HOLOS</span>
         </div>
+        {selector}
         <nav className="nav" aria-label="Principal">
           {NAV.map((n) => (
             <button key={n.id} aria-current={pantalla === n.id ? 'page' : undefined} onClick={() => setPantalla(n.id)}>

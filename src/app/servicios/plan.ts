@@ -8,7 +8,7 @@ import {
   replanificarAbierto,
   type ResultadoReplanificacion,
 } from '../../motor/calendario'
-import { diasPlan, sumarDias, cargaAnimal, densidad } from '../../motor/comunes'
+import { diasPlan, sumarDias, cargaAnimal, densidad, superficiePotrero } from '../../motor/comunes'
 import { calcularPlanAbierto, type ResultadoPlanAbierto } from '../../motor/planAbierto'
 import { periodosRegistrados } from '../../motor/registro'
 import type { Instante, ModoRecuperacion, PeriodoCalculado, PeriodoPastoreo, Plan } from '../../motor/tipos'
@@ -217,7 +217,9 @@ export async function guardarPlanAbierto(
   const filas: FilaPlan[] = ctx.filas.map((f) => {
     const c = potreros.find((p) => p.plan_potrero_id === f.pp.id)
     if (!c) return f
-    return { ...f, pp: { ...f.pp, incluido: c.incluido, calidad: c.calidad, orden: ordenDe.get(f.pp.id) ?? 1000 + potreros.indexOf(c) } }
+    // CM-03: al incluir un potrero se copia su superficie actual.
+    const superficie_ha = c.incluido && !f.pp.incluido ? superficiePotrero(f.potrero) ?? f.pp.superficie_ha : f.pp.superficie_ha
+    return { ...f, pp: { ...f.pp, incluido: c.incluido, calidad: c.calidad, superficie_ha, orden: ordenDe.get(f.pp.id) ?? 1000 + potreros.indexOf(c) } }
   })
   const tabla = calcularTabla(datos, filas)
 
@@ -225,8 +227,8 @@ export async function guardarPlanAbierto(
     await actualizar(db.planes, ctx.plan.id, { ...datos, nombre: datos.nombre.trim() }, reloj)
     for (const f of filas) {
       const antes = ctx.filas.find((x) => x.pp.id === f.pp.id)?.pp
-      if (antes && (antes.incluido !== f.pp.incluido || antes.calidad !== f.pp.calidad || antes.orden !== f.pp.orden)) {
-        await actualizar(db.planPotreros, f.pp.id, { incluido: f.pp.incluido, calidad: f.pp.calidad, orden: f.pp.orden }, reloj)
+      if (antes && (antes.incluido !== f.pp.incluido || antes.calidad !== f.pp.calidad || antes.orden !== f.pp.orden || antes.superficie_ha !== f.pp.superficie_ha)) {
+        await actualizar(db.planPotreros, f.pp.id, { incluido: f.pp.incluido, calidad: f.pp.calidad, orden: f.pp.orden, superficie_ha: f.pp.superficie_ha }, reloj)
       }
     }
   })

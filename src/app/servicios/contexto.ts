@@ -55,17 +55,26 @@ export function ordenarFilas(filas: FilaPlan[]): FilaPlan[] {
 }
 
 /**
- * Plan de trabajo de la primera célula: el activo (SPEC 5.3: hay uno como máximo) o, si no hay,
- * el borrador más reciente. Null si todavía no hay campo o plan.
+ * Plan de trabajo de una célula: el activo (SPEC 5.3: hay uno como máximo) o, si no hay, el
+ * borrador más reciente (o el indicado con `planId`). Sin `celulaId`, la primera célula del primer campo. Null si la célula no
+ * existe o todavía no tiene plan.
  */
-export async function leerContexto(db: HolosDB): Promise<ContextoPlan | null> {
-  const campo = (await vigentes(db.campos))[0]
-  if (!campo) return null
-  const celula = (await vigentes(db.celulas, { indice: 'campo_id', valor: campo.id }))[0]
+export async function leerContexto(db: HolosDB, celulaId?: string | null, planId?: string): Promise<ContextoPlan | null> {
+  let celula: Celula | undefined
+  if (celulaId) {
+    celula = await db.celulas.get(celulaId)
+    if (celula?.deleted_at !== null) celula = undefined
+  } else {
+    const primerCampo = (await vigentes(db.campos))[0]
+    celula = primerCampo ? (await vigentes(db.celulas, { indice: 'campo_id', valor: primerCampo.id }))[0] : undefined
+  }
   if (!celula) return null
+  const campo = await db.campos.get(celula.campo_id)
+  if (!campo || campo.deleted_at !== null) return null
   const planes = await vigentes(db.planes, { indice: 'celula_id', valor: celula.id })
-  const plan =
-    planes.find((p) => p.estado === 'activo') ??
+  const plan = planId
+    ? planes.find((p) => p.id === planId)
+    : planes.find((p) => p.estado === 'activo') ??
     planes.filter((p) => p.estado === 'borrador').sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
   if (!plan) return null
 

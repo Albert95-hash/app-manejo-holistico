@@ -1,4 +1,4 @@
-# SPEC — HOLOS v1.1 (en revisión)
+# SPEC — HOLOS v1.2 (en revisión)
 
 App de manejo holístico del pastoreo y monitoreo ambiental.
 
@@ -28,7 +28,7 @@ La v1 debe permitir:
 
 Usuario: el productor o encargado, en el campo, con una sola mano libre y a menudo sin señal. Principios de diseño: simple, intuitiva y con identidad propia (no una plantilla genérica de panel de administración); pocos datos por pantalla; botones grandes; todo cálculo visible con su explicación.
 
-Alcance de la v1: un campo, una célula, un rodeo. El modelo de datos ya contempla varias células, cada una con su rodeo y su circuito.
+Alcance de la v1 (v1.2): varios campos independientes en la misma app (el propio y, más adelante, campos de clientes). Cada campo tiene una o más células; cada célula tiene un rodeo, su circuito de potreros y su plan. Un selector elige la célula que se ve en todas las pantallas. La tabla de equivalencias EV es única para toda la app.
 
 ---
 
@@ -972,7 +972,7 @@ Las etiquetas se escriben acá con punto decimal; en pantalla llevan coma.
 
 ## 9. Fuera de alcance para la v1
 
-- Varias células y varios rodeos en la interfaz (el modelo ya los admite).
+- Juntar dos células en un solo rodeo por un tiempo (por ejemplo, en la época de servicio) y volver a separarlas. Ver `docs/discrepancias.md` P-01.
 - Más de un rodeo por célula.
 - Cuentas de usuario, sincronización entre dispositivos y trabajo en equipo.
 - Monitoreo EOV: matrices de indicadores por ecosistema y sus índices. Los grupos funcionales son datos editables para facilitar esa incorporación.
@@ -1025,3 +1025,14 @@ Respuestas del autor a `docs/preguntas-spec.md` (primera y segunda ronda). Las r
 | 10 a 17. Confirmaciones | Confirmadas tal como están en `docs/discrepancias.md` (sección "Confirmadas"). | Varias |
 | 3.1 Descanso entre una vuelta corta y una larga | Se mide contra el TR de la vuelta en que el potrero se pastoreó: si salió de una vuelta corta, 60; de una larga, 120. | PA-11 |
 | Modo de recuperación | Se confirma `garantizada` por defecto: la vuelta se alarga lo necesario para que todos los potreros descansen al menos el TR (con los potreros de prueba, 88 días). El modo `curso` queda como opción. | PA-05 |
+
+### Decisiones v1.2
+
+| Tema | Decisión | Reglas afectadas |
+|---|---|---|
+| Varios campos | La app maneja varios campos independientes, como espacios de trabajo separados: potreros, células y planes no se mezclan entre campos. | 1, 5.1 |
+| Varias células | Un campo puede tener varias células (por ejemplo, madres con cría y toros), cada una con su rodeo, su circuito de potreros y su plan. Un potrero pertenece a una sola célula. Un rodeo nunca entra detrás de otro al mismo potrero. | 5.2, 5.3 |
+| Selector | En la barra superior se elige campo y célula; todas las pantallas muestran esa célula. | 3 |
+| Tabla de equivalencias EV | Única para toda la app. | CM-04 |
+| Juntar células | En algunos momentos (época de servicio) las células se juntan en un único rodeo y después se separan. Queda pendiente para una versión posterior (P-01). | — |
+

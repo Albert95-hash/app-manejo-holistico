@@ -8,6 +8,7 @@ import { cargarDatosIniciales } from '../../datos/datosIniciales'
 import { ErrorDatos, crear, relojDelSistema, vigentes, type Reloj } from '../../datos/registros'
 import { compararInstantes, mesesPlan } from '../../motor/comunes'
 import type { Instante, Plan, PlanPotrero, Potrero } from '../../motor/tipos'
+import { crearCampo, crearCelula } from './campos'
 import { leerContexto } from './contexto'
 import { moverRodeo } from './movimientos'
 import { calcularReprogramacion, calcularTabla, guardarReprogramacion } from './plan'
@@ -28,18 +29,22 @@ export const POTREROS_EJEMPLO: [string, number, number][] = [
   ['P. Mosquetas victor', 7, 6],
 ]
 
-export async function hayCampo(db: HolosDB): Promise<boolean> {
-  return (await vigentes(db.campos)).length > 0
+export const NOMBRE_EJEMPLO = 'Campo de ejemplo'
+
+export async function hayCampoEjemplo(db: HolosDB): Promise<boolean> {
+  return (await vigentes(db.campos)).some((c) => c.nombre === NOMBRE_EJEMPLO)
 }
 
-/** Carga el campo de ejemplo. `ahora` decide hasta dónde se registran movimientos. */
-export async function cargarCampoEjemplo(db: HolosDB, ahora: Instante, reloj: Reloj = relojDelSistema): Promise<void> {
+/**
+ * Carga el campo de ejemplo junto a los campos que ya haya. `ahora` decide hasta dónde se
+ * registran movimientos. Devuelve el id de su célula.
+ */
+export async function cargarCampoEjemplo(db: HolosDB, ahora: Instante, reloj: Reloj = relojDelSistema): Promise<string> {
   await cargarDatosIniciales(db, reloj)
-  if (await hayCampo(db)) throw new ErrorDatos('ya hay un campo cargado: borrá los datos antes de cargar el ejemplo')
+  if (await hayCampoEjemplo(db)) throw new ErrorDatos('el campo de ejemplo ya está cargado')
 
-  const campo = await crear(db.campos, { nombre: 'Campo de ejemplo', centro_lat: null, centro_lon: null, notas: 'Datos de los casos de prueba del SPEC' }, reloj)
-  const celula = await crear(db.celulas, { campo_id: campo.id, nombre: 'Célula 1', color: '#F2762E' }, reloj)
-  await crear(db.rodeos, { celula_id: celula.id, nombre: 'R1' }, reloj)
+  const campo = await crearCampo(db, NOMBRE_EJEMPLO, reloj)
+  const celula = await crearCelula(db, campo.id, { nombre: 'Célula 1', rodeo: 'R1', color: '#F2762E' }, reloj)
   const potreros: Potrero[] = []
   for (const [nombre, sup] of POTREROS_EJEMPLO) {
     potreros.push(
@@ -88,11 +93,11 @@ export async function cargarCampoEjemplo(db: HolosDB, ahora: Instante, reloj: Re
   }
 
   // Calendario (CA-02).
-  let ctx = (await leerContexto(db))!
+  let ctx = (await leerContexto(db, celula.id))!
   await guardarReprogramacion(db, ctx, calcularReprogramacion(ctx, ctx.plan, calcularTabla(ctx.plan, ctx.filas)), reloj)
 
   // Movimientos siguiendo el plan hasta hoy.
-  ctx = (await leerContexto(db))!
+  ctx = (await leerContexto(db, celula.id))!
   const vigentesOrdenados = ctx.periodos
     .filter((p) => p.vigente)
     .sort((a, b) => compararInstantes({ fecha: a.fecha_entrada, turno: a.turno_entrada }, { fecha: b.fecha_entrada, turno: b.turno_entrada }))
@@ -101,8 +106,9 @@ export async function cargarCampoEjemplo(db: HolosDB, ahora: Instante, reloj: Re
     if (compararInstantes(entrada, ahora) > 0) break
     const potrero_id = ctx.filas.find((f) => f.pp.id === p.plan_potrero_id)!.potrero.id
     await moverRodeo(db, ctx, { potrero_id, instante: entrada }, reloj)
-    ctx = (await leerContexto(db))!
+    ctx = (await leerContexto(db, celula.id))!
   }
+  return celula.id
 }
 
 /** Borra todos los datos del dispositivo (la interfaz pide confirmación antes, SPEC 8.2). */

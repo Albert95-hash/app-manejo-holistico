@@ -16,6 +16,7 @@ import {
   type DatosPlanAbierto,
 } from '../../servicios/plan'
 import { Calendario } from '../componentes/Calendario'
+import { activar } from '../../servicios/campos'
 import { useHolos } from '../estado'
 import { Abajo, Arriba, Cerrar, Mas, Menos } from '../iconos'
 
@@ -134,6 +135,27 @@ export function PlanPantalla() {
           <h2>1. Datos del plan abierto</h2>
           <span className="secundario">Estado: {ctx.plan.estado} · calendario versión {ctx.plan.version_calendario}</span>
         </header>
+        {ctx.plan.estado === 'borrador' && (
+          <div className="alerta">
+            <div>
+              Este plan está en <strong>borrador</strong>: ajustalo y, cuando esté listo, activalo. Mientras tanto ya podés mover el rodeo en él.
+            </div>
+            <button
+              className="boton boton-principal"
+              onClick={async () => {
+                try {
+                  await activar(db, ctx.plan.id)
+                  await recargar()
+                  setMensaje({ tipo: 'ok', texto: 'Plan activado.' })
+                } catch (e) {
+                  setMensaje({ tipo: 'error', texto: (e as Error).message })
+                }
+              }}
+            >
+              Activar plan
+            </button>
+          </div>
+        )}
         <div className="formulario">
           <label className="campo">
             Nombre

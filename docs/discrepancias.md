@@ -50,6 +50,13 @@ autor quedan en la sección 11 del SPEC.
 | I-10 | RG-01 | Si el rodeo vuelve a un potrero que ya pastoreó en esta vuelta, se vincula con su período de la vuelta siguiente y todo lo del medio queda "salteado". | Así, con la propuesta de replanificar. Conviene revisarlo cuando haya pantallas para probarlo. |
 | I-11 | RG-01 × CA-06 | Encontrado al armar la pantalla Hoy. Ejemplo: el rodeo saltea P. Casa y entra a P. Compañero, que estaba planificado para unos días después. Al replanificar, el calendario nuevo arranca a la salida prevista de P. Compañero, antes de la fecha que tenía planificada. | (1) Los períodos que genera una replanificación posterior a la entrada no cuentan como salteados por esa entrada: solo se saltea lo que ya estaba planificado (versión igual o anterior a la del período vinculado). (2) Al replanificar con el rodeo en un potrero, los salteados siguen vigentes aunque su fecha planificada sea posterior a la salida prevista: así quedan a la vista como salteados. Los casos de la sección 7 no cambian. |
 
+### Pendientes de diseño (v1.2)
+
+| ID | Tema | Qué hace hoy la app |
+|---|---|---|
+| P-01 | Juntar células: en la época de servicio dos células forman un único rodeo que pastorea potreros de ambas y después se separan. | No se puede todavía. Cada potrero es de una sola célula. Para probarlo hoy: crear una célula "Servicio" y pasarle los potreros por ese período. Falta definir cómo se arma el plan del rodeo unido y cómo vuelven los potreros a su célula. |
+| P-02 | Potrero que cambia de célula con un plan en curso. | Sigue en el plan de la célula anterior hasta que se lo saque en la pantalla Plan; en el plan de la célula nueva aparece sin incluir. |
+
 ## 5. Decisiones de la capa de datos (`src/datos/`)
 
 Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar el motor.
@@ -61,12 +68,16 @@ Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar 
 | DT-03 | Activar un plan con otro activo en la célula (SPEC 5.3) | Se rechaza con un mensaje; el productor finaliza el anterior primero. |
 | DT-04 | `url_teselas` inicial (SPEC 5.6) | Vacía: se define cuando se haga el mapa. |
 | DT-05 | Formato CSV (SPEC 8.2) | Excel en español: punto y coma, coma decimal, BOM. Agregado al SPEC 8.2. |
+| DT-06 | Nombres de campo y de célula (v1.2) | No se repiten (campos en toda la app; células dentro del campo), con la misma normalización que DT-01. |
+| DT-07 | Borrar un campo o una célula (v1.2) | Borrado lógico en cascada: el campo se lleva células, rodeos, potreros y planes. Al borrar una célula sus potreros quedan en el campo sin célula. Un potrero con movimientos no se borra. |
+| DT-08 | Plan nuevo desde Campos (v1.2) | Se crea en borrador por 180 días, TR 60/120, recuperación garantizada, 1 vuelta corta, todos los potreros de la célula con calidad 5 en orden alfabético. Se ajusta en la pantalla Plan. |
+| DT-09 | Célula elegida en el selector | Se guarda en la configuración (`celula_activa_id`, campo opcional sin índice: no cambia la versión de la base). |
 
 ## 6. Fuera del motor (no implementado a propósito)
 
 Partes de reglas que son de persistencia o de interfaz:
 
-- CM-03: guardar la copia de `sup` en el plan al incluir el potrero.
+- CM-03: guardar la copia de `sup` en el plan al incluir el potrero (lo hace `src/app/servicios/plan.ts`).
 - MO-02: crear la especie en el catálogo al guardar la muestra (el motor solo normaliza y busca).
 - CA-05: pedir confirmación al regenerar.
 - MP-01: mostrar solo el nombre cuando la etiqueta no entra por el zoom.
