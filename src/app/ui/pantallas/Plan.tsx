@@ -16,6 +16,7 @@ import {
   type DatosPlanAbierto,
 } from '../../servicios/plan'
 import { Calendario } from '../componentes/Calendario'
+import { EditorRodeo } from '../componentes/EditorRodeo'
 import { activar } from '../../servicios/campos'
 import { useHolos } from '../estado'
 import { Abajo, Arriba, Cerrar, Mas, Menos } from '../iconos'
@@ -28,7 +29,7 @@ interface Item {
 
 type Celda = { potrero_id: string; campo: 'f' | 'tp_min' | 'tp_max' | 'rec_min' | 'rec_max' } | { potrero_id: null; campo: 'vuelta_min' | 'vuelta_max' | 'pp' }
 
-export function PlanPantalla() {
+export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
   const { db, ctx, instante, recargar } = useHolos()
   const inicialDatos = (): DatosPlanAbierto =>
     ctx
@@ -243,9 +244,9 @@ export function PlanPantalla() {
       <section className="panel seccion">
         <header>
           <h2>3. Rodeo {ctx.rodeo?.nombre}</h2>
-          <span className="secundario">Edición de la composición: próximamente</span>
+          <span className="secundario">Composición por mes · se guarda aparte del plan</span>
         </header>
-        <Rodeo ctx={ctx} />
+        <EditorRodeo ctx={ctx} irATabla={irATabla} />
       </section>
 
       <section className="panel seccion">
@@ -476,54 +477,4 @@ function formula(c: Celda, t: ResultadoPlanAbierto, d: DatosPlanAbierto): string
       return `PA-08 · Descanso previsto = vuelta − TP = ${num(v, 1)} − ${num(tp, 1)} = ${num(r, 1)} días. Necesita ${tr}: ${r + 1e-9 >= (tr ?? 0) ? 'cumple' : 'no cumple (AL-01)'}.`
     }
   }
-}
-
-function Rodeo({ ctx }: { ctx: NonNullable<ReturnType<typeof useHolos>['ctx']> }) {
-  const meses = [...new Set(ctx.composicion.map((c) => c.mes))].sort()
-  const cat = (id: string) => ctx.categorias.find((c) => c.id === id)?.nombre ?? '—'
-  const primero = meses[0]
-  const firma = (m: string) =>
-    JSON.stringify(
-      ctx.composicion
-        .filter((c) => c.mes === m)
-        .map((c) => [c.categoria_id, c.estado_fisiologico, c.cantidad, c.peso_promedio_kg, c.ev_unitario])
-        .sort(),
-    )
-  const iguales = meses.every((m) => firma(m) === firma(primero))
-  const mostrar = iguales ? [primero] : meses
-  if (!primero) return <div className="secundario">Sin composición cargada.</div>
-  return (
-    <div className="tabla-caja">
-      <table>
-        <thead>
-          <tr>
-            <th className="texto">Mes</th>
-            <th className="texto">Categoría</th>
-            <th className="texto">Estado</th>
-            <th>Cabezas</th>
-            <th>Peso (kg)</th>
-            <th>EV unit.</th>
-            <th>EV</th>
-          </tr>
-        </thead>
-        <tbody>
-          {mostrar.flatMap((m) =>
-            ctx.composicion
-              .filter((c) => c.mes === m)
-              .map((c) => (
-                <tr key={c.id}>
-                  <td className="texto">{iguales ? 'Todos los meses' : m}</td>
-                  <td className="texto">{cat(c.categoria_id)}</td>
-                  <td className="texto">{c.estado_fisiologico}</td>
-                  <td>{c.cantidad}</td>
-                  <td>{num(c.peso_promedio_kg, 1)}</td>
-                  <td>{num(c.ev_unitario ?? 0)}</td>
-                  <td>{num(c.cantidad * (c.ev_unitario ?? 0), 1)}</td>
-                </tr>
-              )),
-          )}
-        </tbody>
-      </table>
-    </div>
-  )
 }

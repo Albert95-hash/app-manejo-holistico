@@ -8,7 +8,7 @@ import { borrarTodo, cargarCampoEjemplo, hayCampoEjemplo } from '../../servicios
 import { cargarDatosIniciales } from '../../../datos/datosIniciales'
 import { useHolos } from '../estado'
 
-export function Ajustes({ volver }: { volver: () => void }) {
+export function Ajustes({ volver, irATabla }: { volver: () => void; irATabla: () => void }) {
   const { db, instante, recargar, tema, cambiarTema, elegir } = useHolos()
   const [almac, setAlmac] = useState<EstadoAlmacenamiento | null>(null)
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
@@ -94,6 +94,14 @@ export function Ajustes({ volver }: { volver: () => void }) {
           Importar copia…
           <input type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
         </label>
+      </section>
+
+      <section className="panel seccion" style={{ flex: '1 1 340px' }}>
+        <h2>Tabla de equivalencias EV</h2>
+        <div className="secundario">Una sola tabla para todos los campos: de acá sale el EV de cada categoría al cargar el rodeo.</div>
+        <button className="boton" onClick={irATabla}>
+          Ver y editar la tabla
+        </button>
       </section>
 
       <section className="panel seccion" style={{ flex: '1 1 340px' }}>

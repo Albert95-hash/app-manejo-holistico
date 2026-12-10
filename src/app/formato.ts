@@ -58,3 +58,25 @@ export function hora(d: Date): string {
 export function dias(x: number): string {
   return `${num(x, 1)} ${Math.abs(x - 1) < 1e-9 ? 'día' : 'días'}`
 }
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** `2026-12` → "dic 2026" (corto: "dic"). */
+export function nombreMes(mes: string, corto = false): string {
+  const [a, m] = mes.split('-')
+  const n = MESES[Number(m) - 1]
+  return corto ? n : `${n} ${a}`
+}
+
+/** Lee un número escrito con coma o punto decimal. Vacío o inválido → null. */
+export function leerDecimal(texto: string): number | null {
+  const t = texto.trim().replace(/\s/g, '')
+  if (t === '') return null
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Número para un campo de texto editable (coma decimal, sin redondear de más). */
+export function aTexto(x: number | null | undefined): string {
+  return x == null ? '' : String(Number(x.toFixed(6))).replace('.', ',')
+}

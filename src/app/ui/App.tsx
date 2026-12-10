@@ -9,6 +9,7 @@ import { IcAjustes, IcHoy, IcMapa, IcMonitoreo, IcPlan, IcRegistro, Logo, Luna, 
 import { Ajustes } from './pantallas/Ajustes'
 import { Bienvenida } from './pantallas/Bienvenida'
 import { Campos } from './pantallas/Campos'
+import { Equivalencias } from './pantallas/Equivalencias'
 import { SinPlan } from './pantallas/SinPlan'
 import { SelectorCelula } from './componentes/SelectorCelula'
 import { Hoy } from './pantallas/Hoy'
@@ -18,7 +19,7 @@ import { PlanPantalla } from './pantallas/Plan'
 import { Registro } from './pantallas/Registro'
 import { resumenHoy } from '../servicios/hoy'
 
-export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'ajustes' | 'campos'
+export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'ajustes' | 'campos' | 'equivalencias'
 
 const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
   { id: 'hoy', nombre: 'Hoy', icono: IcHoy },
@@ -30,12 +31,17 @@ const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
 
 function pantallaInicial(): Pantalla {
   const p = new URLSearchParams(location.search).get('pantalla')
-  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'ajustes', 'campos'] as const).find((x) => x === p) ?? 'hoy'
+  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'ajustes', 'campos', 'equivalencias'] as const).find((x) => x === p) ?? 'hoy'
 }
 
 export function App() {
   const { ctx, campos, cargando, ahora, instante, tema, cambiarTema } = useHolos()
   const [pantalla, setPantalla] = useState<Pantalla>(pantallaInicial)
+  const [volverA, setVolverA] = useState<Pantalla>('ajustes')
+  const irATabla = (desde: Pantalla) => {
+    setVolverA(desde)
+    setPantalla('equivalencias')
+  }
 
   let chipPlan: string | null = null
   if (ctx) {
@@ -51,12 +57,13 @@ export function App() {
 
   let contenido: ReactNode
   if (cargando) contenido = <div className="panel">Cargando…</div>
-  else if (pantalla === 'ajustes') contenido = <Ajustes volver={() => setPantalla('hoy')} />
+  else if (pantalla === 'ajustes') contenido = <Ajustes volver={() => setPantalla('hoy')} irATabla={() => irATabla('ajustes')} />
+  else if (pantalla === 'equivalencias') contenido = <Equivalencias volver={() => setPantalla(volverA)} />
   else if (pantalla === 'campos') contenido = <Campos verCelula={() => setPantalla('hoy')} />
   else if (campos.length === 0) contenido = <Bienvenida irAAjustes={() => setPantalla('ajustes')} irACampos={() => setPantalla('campos')} />
   else if (!ctx) contenido = <SinPlan irACampos={() => setPantalla('campos')} />
   else if (pantalla === 'hoy') contenido = <Hoy key={ctx.plan.id} ir={setPantalla} />
-  else if (pantalla === 'plan') contenido = <PlanPantalla key={ctx.plan.id} />
+  else if (pantalla === 'plan') contenido = <PlanPantalla key={ctx.plan.id} irATabla={() => irATabla('plan')} />
   else if (pantalla === 'registro') contenido = <Registro />
   else if (pantalla === 'mapa') contenido = <MapaPantalla />
   else contenido = <Monitoreo />

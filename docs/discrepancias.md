@@ -71,6 +71,9 @@ Detalles que el SPEC no fija y se resolvieron así. Se pueden cambiar sin tocar 
 | DT-06 | Nombres de campo y de célula (v1.2) | No se repiten (campos en toda la app; células dentro del campo), con la misma normalización que DT-01. |
 | DT-07 | Borrar un campo o una célula (v1.2) | Borrado lógico en cascada: el campo se lleva células, rodeos, potreros y planes. Al borrar una célula sus potreros quedan en el campo sin célula. Un potrero con movimientos no se borra. |
 | DT-08 | Plan nuevo desde Campos (v1.2) | Se crea en borrador por 180 días, TR 60/120, recuperación garantizada, 1 vuelta corta, todos los potreros de la célula con calidad 5 en orden alfabético. Se ajusta en la pantalla Plan. |
+| DT-10 | Cargar el rodeo de un mes (SPEC 3.2 paso 3, CM-06) | Un mes sin composición propia muestra "igual a" el mes que rige y, al editarlo, arranca con una copia de ese mes (SPEC 5.3: "al crear un mes nuevo se copia la del anterior"). "Aplicar también a los meses siguientes" borra la composición propia de los meses posteriores para que rija la del mes guardado. "Usar el rodeo del mes anterior" borra la propia del mes. |
+| DT-11 | EV corregido a mano (CM-04) | Se respeta aunque cambien el peso o la tabla; si se borra el número, vuelve a buscarse en la tabla. No se guarda una fila sin EV. Cambiar la tabla no modifica los rodeos ya guardados ni los movimientos registrados (tienen su copia del EV, RG-01). |
+| DT-12 | Filas de la tabla de equivalencias | Mismas validaciones que la importación CSV; además no se aceptan dos rangos de peso que se superpongan para la misma categoría y estado (CM-04 tomaría la primera). Se pueden crear y renombrar categorías (SPEC 5.2: "Editables"). |
 | DT-09 | Célula elegida en el selector | Se guarda en la configuración (`celula_activa_id`, campo opcional sin índice: no cambia la versión de la base). |
 
 ## 6. Fuera del motor (no implementado a propósito)

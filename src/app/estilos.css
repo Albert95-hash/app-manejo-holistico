@@ -1041,6 +1041,125 @@ tr.excluido td {
   outline-offset: -6px;
 }
 
+
+/* ---------- Composición del rodeo ---------- */
+
+.meses {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.meses button {
+  flex: none;
+  min-width: 96px;
+  min-height: 56px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: inherit;
+  font: inherit;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.meses button small {
+  font-size: 11px;
+  opacity: 0.75;
+  text-transform: none;
+}
+
+.meses button[aria-pressed='true'] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.filas-rodeo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fila-rodeo {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 0.8fr 1fr 1fr 0.7fr auto;
+  gap: 10px;
+  align-items: start;
+  background: var(--chip);
+  border-radius: var(--radio-chip);
+  padding: 10px 12px;
+}
+
+.fila-rodeo .campo input,
+.fila-rodeo .campo select {
+  background: var(--panel);
+  min-width: 0;
+  width: 100%;
+}
+
+.fila-rodeo .campo small {
+  font-size: 11px;
+}
+
+.fila-rodeo input.falta {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+
+.fila-rodeo .quitar {
+  align-self: center;
+}
+
+.valor-calculado {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.check-texto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  min-height: 44px;
+}
+
+.check-texto input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--acento);
+}
+
+.enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--acento);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .fila-rodeo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fila-rodeo .quitar {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
 /* ---------- Teléfono ---------- */
 
 @media (max-width: 760px) {
@@ -1133,5 +1252,15 @@ tr.excluido td {
   }
   .barra-datos .chip-ok {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .potrero-plan {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  .potrero-plan > .paso:last-child {
+    grid-column: 2 / 4;
+    justify-self: end;
   }
 }
