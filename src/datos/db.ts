@@ -3,6 +3,7 @@
 
 import Dexie, { type EntityTable } from 'dexie'
 import type {
+  ContextoHolistico,
   CategoriaAnimal,
   Campo,
   Celula,
@@ -70,8 +71,14 @@ export const ESQUEMA_V1 = {
   configuracion: 'id',
 } as const
 
-export type NombreTabla = keyof typeof ESQUEMA_V1
-export const TABLAS = Object.keys(ESQUEMA_V1) as NombreTabla[]
+/** v2 (v1.3 de la app): contexto holístico de cada campo. */
+export const ESQUEMA_V2 = {
+  ...ESQUEMA_V1,
+  contextos: 'id, campo_id',
+} as const
+
+export type NombreTabla = keyof typeof ESQUEMA_V2
+export const TABLAS = Object.keys(ESQUEMA_V2) as NombreTabla[]
 
 export class HolosDB extends Dexie {
   campos!: EntityTable<Campo, 'id'>
@@ -94,10 +101,12 @@ export class HolosDB extends Dexie {
   muestras!: EntityTable<Muestra, 'id'>
   filas!: EntityTable<FilaMuestra, 'id'>
   configuracion!: EntityTable<ConfiguracionGuardada, 'id'>
+  contextos!: EntityTable<ContextoHolistico, 'id'>
 
   constructor(nombre: string = NOMBRE_DB) {
     super(nombre)
     this.version(1).stores(ESQUEMA_V1)
+    this.version(2).stores(ESQUEMA_V2)
   }
 
   /** Tabla por nombre, para las operaciones genéricas (copia de seguridad). */

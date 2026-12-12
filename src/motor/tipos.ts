@@ -194,6 +194,8 @@ export type TipoEvento =
   | 'paricion'
   | 'esquila'
   | 'servicio'
+  /** v1.3 (SPEC 11): pedido del autor. */
+  | 'marcacion'
   | 'destete'
   | 'sanidad'
   | 'potrero_no_disponible'
@@ -281,6 +283,23 @@ export interface FilaMuestra extends RegistroBase {
   cobertura_pct: number
   grupo_funcional_id: UUID
   estacionalidad: Estacionalidad | null
+}
+
+// ---------- Contexto holístico (v1.3, SPEC 11) ----------
+
+/** Contexto holístico del campo (Savory): quiénes deciden y con qué, propósito, calidad de vida y base de recursos futura. */
+export interface ContextoHolistico extends RegistroBase {
+  campo_id: UUID
+  /** El todo bajo manejo: quiénes deciden, con qué recursos y con qué dinero. */
+  todo_bajo_manejo: string
+  /** Declaración de propósito: corta. */
+  proposito: string
+  calidad_de_vida: string
+  base_futura: string
+  /** Tope orientativo de palabras para el propósito (editable). */
+  tope_palabras_proposito: number
+  /** Última vez que se leyó y confirmó. */
+  revisado_el: Fecha | null
 }
 
 // ---------- 5.6 Configuración ----------

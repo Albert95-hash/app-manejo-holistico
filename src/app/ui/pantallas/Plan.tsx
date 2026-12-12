@@ -16,6 +16,8 @@ import {
   type DatosPlanAbierto,
 } from '../../servicios/plan'
 import { Calendario } from '../componentes/Calendario'
+import { EditorEventos, MuestraTrazo } from '../componentes/EditorEventos'
+import { eventosEntre, TIPOS_EVENTO } from '../../servicios/eventos'
 import { EditorRodeo } from '../componentes/EditorRodeo'
 import { activar } from '../../servicios/campos'
 import { useHolos } from '../estado'
@@ -50,6 +52,7 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
   const [items, setItems] = useState<Item[]>(inicialItems)
   const [celda, setCelda] = useState<Celda | null>(null)
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  const [eventoEditado, setEventoEditado] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
   // Filas del plan con los cambios sin guardar aplicados (orden = posición entre los incluidos).
@@ -375,6 +378,11 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
           <span className="leyenda-item">
             <span className="cuadro" style={{ background: 'var(--rojo)', width: 3 }} /> Hoy
           </span>
+          {[...new Set(eventosEntre(ctx.eventos, datos.fecha_inicio, datos.fecha_fin).map((e) => e.tipo))].map((t) => (
+            <span key={t} className="leyenda-item">
+              <MuestraTrazo tipo={t} /> {TIPOS_EVENTO[t].nombre}
+            </span>
+          ))}
         </div>
         <Calendario
           potreros={incl.map((f) => ({ id: f.potrero.id, nombre: f.potrero.nombre }))}
@@ -387,7 +395,10 @@ export function PlanPantalla({ irATabla }: { irATabla: () => void }) {
           inicio={datos.fecha_inicio}
           fin={datos.fecha_fin}
           hoy={instante}
+          eventos={ctx.eventos}
+          alTocarEvento={setEventoEditado}
         />
+        <EditorEventos ctx={ctx} editando={eventoEditado} setEditando={setEventoEditado} />
       </section>
 
       {(sucio || mensaje) && (

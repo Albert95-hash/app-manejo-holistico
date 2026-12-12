@@ -1,4 +1,4 @@
-# SPEC — HOLOS v1.2 (en revisión)
+# SPEC — HOLOS v1.3 (en revisión)
 
 App de manejo holístico del pastoreo y monitoreo ambiental.
 
@@ -542,7 +542,7 @@ La salida no se guarda: es `entrada + duracion_dias`.
 | Atributo | Tipo | Unidad | Notas |
 |---|---|---|---|
 | campo_id | uuid | — | |
-| tipo | enum | — | `paricion`, `esquila`, `servicio`, `destete`, `sanidad`, `potrero_no_disponible`, `otro`. |
+| tipo | enum | — | `paricion`, `esquila`, `servicio`, `marcacion` (v1.3), `destete`, `sanidad`, `potrero_no_disponible`, `otro`. |
 | titulo | texto | — | |
 | fecha_desde, fecha_hasta | fecha | — | |
 | potrero_ids | json | — | Lista de uuid; vacía = todo el campo. |
@@ -1036,3 +1036,13 @@ Respuestas del autor a `docs/preguntas-spec.md` (primera y segunda ronda). Las r
 | Tabla de equivalencias EV | Única para toda la app. | CM-04 |
 | Juntar células | En algunos momentos (época de servicio) las células se juntan en un único rodeo y después se separan. Queda pendiente para una versión posterior (P-01). | — |
 
+### Decisiones v1.3
+
+| Tema | Decisión | Reglas afectadas |
+|---|---|---|
+| Pantalla Hoy | Muestra el esquema del campo (recuadros del tamaño de cada potrero, color según su estado) o el calendario cercano (dos semanas atrás y dos meses y medio adelante), a elección; la app recuerda la elección. El mapa satelital queda solo en la pantalla Mapa. | 3.0 |
+| Rodeo en la ficha | La ficha del rodeo y la del potrero muestran célula, rodeo, cabezas y especie (las de las categorías del mes que rige, CM-06). | 3.0, 3.1 |
+| Eventos en el calendario | Los eventos del campo (servicio, parición, marcación, esquila…) se cargan desde la pantalla Plan y se dibujan como líneas verticales cortadas, con un trazo distinto por tipo (como la línea de hoy, pero cortada): una al empezar y otra al terminar si dura más de un día. Sin potreros elegidos, la línea cruza todo el campo. Se agrega el tipo `marcacion`. | 3.2 paso 5, 3.4, 5.3 |
+| Pantalla Mapa | El mapa ocupa todo el ancho; la ficha del potrero aparece encima del mapa; abajo, datos del campo (superficie dibujada y declarada, potreros y hectáreas por estado, carga); importar y exportar van en una sección desplegable. | 3.1 |
+| Estado fisiológico | Lista sugerida: mantenimiento (vacía), preñada, parida, crecimiento, terminación (engorde). Sigue siendo texto libre y se suman los estados que ya tenga la tabla. | 5.2 |
+| Contexto holístico | Nueva pantalla "Propósito", una por campo: lo que manejamos (quiénes deciden, recursos, dinero), declaración de propósito, calidad de vida y base de recursos futura, con preguntas para pensar y un contador de palabras para el propósito con tope orientativo editable (30 por defecto). No interviene en los cálculos. Nueva tabla `contextos` (versión 2 de la base y de la copia de seguridad). | 5 (nueva entidad) |

@@ -3,8 +3,9 @@
 App de manejo holístico del pastoreo y monitoreo ambiental (método Savory), para tablet y teléfonos
 Android (Chrome). Hoy el repo contiene el **motor de cálculo** (funciones puras en TypeScript) y la
 **capa de datos** (base local IndexedDB con Dexie, copias de seguridad y CSV) y la **interfaz** en React
-(pantallas Hoy, Plan abierto con composición del rodeo, Mover rodeo, Registro, Campos, Tabla de equivalencias EV y Ajustes, con selector de campo y célula;
-Mapa satelital con importación KML/KMZ/GeoJSON; Monitoreo es provisoria). Varios campos independientes, cada uno con varias células (SPEC 11, v1.2).
+(pantallas Hoy con esquema o calendario, Plan abierto con composición del rodeo y eventos, Mover rodeo, Registro, Campos, Tabla de equivalencias EV,
+Propósito (contexto holístico) y Ajustes, con selector de campo y célula; Mapa satelital con importación KML/KMZ/GeoJSON; Monitoreo es provisoria).
+Varios campos independientes, cada uno con varias células (SPEC 11, v1.2 y v1.3).
 
 ## Fuente de verdad
 
@@ -44,7 +45,7 @@ para qué sirve.
   de seguridad JSON, CSV, KML/GeoJSON (`geo.ts`) y almacenamiento persistente. Tests en `tests/datos/` con una IndexedDB en
   memoria (`fake-indexeddb`).
 - `src/app/servicios/` — puente entre pantallas, motor y base (leer el plan, Hoy, mover rodeo,
-  replanificar, campos y células, rodeo y tabla EV, campo de ejemplo). Funciones probadas en `tests/app/`.
+  replanificar, campos y células, rodeo y tabla EV, eventos, contexto holístico, campo de ejemplo). Funciones probadas en `tests/app/`.
 - `src/app/ui/` — componentes React (`pantallas/`, `componentes/`); estilos en `src/app/estilos.css` con
   los tokens de `docs/DISENO.md` (`data-tema="dia" | "noche"`). La coma decimal y las fechas dd/mm se
   arman solo en `src/app/formato.ts`.

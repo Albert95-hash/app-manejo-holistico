@@ -95,3 +95,11 @@ export const Flecha = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Icono>
 )
+
+/** Brújula: el contexto holístico orienta las decisiones. */
+export const IcProposito = () => (
+  <Icono>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+  </Icono>
+)

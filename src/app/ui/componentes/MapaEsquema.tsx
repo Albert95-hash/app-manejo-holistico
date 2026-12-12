@@ -8,6 +8,8 @@ import { ESTADOS } from '../estados'
 interface Props {
   estados: EstadoEnMapa[]
   rodeo?: string
+  /** Reemplaza el rótulo "Esquema del campo". */
+  arribaIzquierda?: ReactNode
   arribaDerecha?: ReactNode
   seleccionado?: string | null
   alTocar?: (potreroId: string) => void
@@ -15,15 +17,19 @@ interface Props {
   alto?: number
 }
 
-export function MapaEsquema({ estados, rodeo, arribaDerecha, seleccionado, alTocar, alto }: Props) {
+export function MapaEsquema({ estados, rodeo, arribaIzquierda, arribaDerecha, seleccionado, alTocar, alto }: Props) {
   const max = Math.max(...estados.map((e) => e.superficie_ha), 1)
   const usados = new Set(estados.map((e) => e.estado))
   return (
     <section className="mapa" aria-label="Esquema del campo" style={alto ? { minHeight: alto } : undefined}>
-      <div className="hud hud-arriba-izq">
-        <span className="punto" style={{ background: 'var(--e-pendiente)' }} />
-        Esquema del campo
-      </div>
+      {arribaIzquierda ? (
+        <div className="hud-arriba-izq">{arribaIzquierda}</div>
+      ) : (
+        <div className="hud hud-arriba-izq">
+          <span className="punto" style={{ background: 'var(--e-pendiente)' }} />
+          Esquema del campo
+        </div>
+      )}
       {arribaDerecha && <div className="hud hud-arriba-der">{arribaDerecha}</div>}
       <div className="mapa-potreros">
         {estados.map((e) => {

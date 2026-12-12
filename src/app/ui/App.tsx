@@ -5,7 +5,7 @@ import { fechaCorta, hora, num } from '../formato'
 import { incluidas } from '../servicios/plan'
 import { nombreTasa } from './estados'
 import { useHolos } from './estado'
-import { IcAjustes, IcHoy, IcMapa, IcMonitoreo, IcPlan, IcRegistro, Logo, Luna, Sol } from './iconos'
+import { IcAjustes, IcHoy, IcMapa, IcMonitoreo, IcPlan, IcProposito, IcRegistro, Logo, Luna, Sol } from './iconos'
 import { Ajustes } from './pantallas/Ajustes'
 import { Bienvenida } from './pantallas/Bienvenida'
 import { Campos } from './pantallas/Campos'
@@ -16,10 +16,11 @@ import { Hoy } from './pantallas/Hoy'
 import { MapaPantalla } from './pantallas/Mapa'
 import { Monitoreo } from './pantallas/Monitoreo'
 import { PlanPantalla } from './pantallas/Plan'
+import { Proposito } from './pantallas/Proposito'
 import { Registro } from './pantallas/Registro'
 import { resumenHoy } from '../servicios/hoy'
 
-export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'ajustes' | 'campos' | 'equivalencias'
+export type Pantalla = 'hoy' | 'mapa' | 'plan' | 'registro' | 'monitoreo' | 'proposito' | 'ajustes' | 'campos' | 'equivalencias'
 
 const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
   { id: 'hoy', nombre: 'Hoy', icono: IcHoy },
@@ -27,11 +28,12 @@ const NAV: { id: Pantalla; nombre: string; icono: () => ReactNode }[] = [
   { id: 'plan', nombre: 'Plan', icono: IcPlan },
   { id: 'registro', nombre: 'Registro', icono: IcRegistro },
   { id: 'monitoreo', nombre: 'Monitoreo', icono: IcMonitoreo },
+  { id: 'proposito', nombre: 'Propósito', icono: IcProposito },
 ]
 
 function pantallaInicial(): Pantalla {
   const p = new URLSearchParams(location.search).get('pantalla')
-  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'ajustes', 'campos', 'equivalencias'] as const).find((x) => x === p) ?? 'hoy'
+  return (['hoy', 'mapa', 'plan', 'registro', 'monitoreo', 'proposito', 'ajustes', 'campos', 'equivalencias'] as const).find((x) => x === p) ?? 'hoy'
 }
 
 export function App() {
@@ -62,6 +64,7 @@ export function App() {
   else if (pantalla === 'campos') contenido = <Campos verCelula={() => setPantalla('hoy')} />
   else if (campos.length === 0) contenido = <Bienvenida irAAjustes={() => setPantalla('ajustes')} irACampos={() => setPantalla('campos')} />
   else if (pantalla === 'mapa') contenido = <MapaPantalla />
+  else if (pantalla === 'proposito') contenido = <Proposito />
   else if (!ctx) contenido = <SinPlan irACampos={() => setPantalla('campos')} />
   else if (pantalla === 'hoy') contenido = <Hoy key={ctx.plan.id} ir={setPantalla} />
   else if (pantalla === 'plan') contenido = <PlanPantalla key={ctx.plan.id} irATabla={() => irATabla('plan')} />

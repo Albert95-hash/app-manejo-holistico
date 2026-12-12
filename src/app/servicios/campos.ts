@@ -108,9 +108,10 @@ export async function renombrarCampo(db: HolosDB, id: string, nombre: string, re
 
 /** Borrado lógico del campo y de todo lo que cuelga de él (la interfaz pide confirmación, SPEC 8.2). */
 export async function borrarCampo(db: HolosDB, id: string, reloj: Reloj = relojDelSistema): Promise<void> {
-  await db.transaction('rw', [db.campos, db.celulas, db.rodeos, db.potreros, db.planes], async () => {
+  await db.transaction('rw', [db.campos, db.celulas, db.rodeos, db.potreros, db.planes, db.contextos], async () => {
     for (const c of await vigentes(db.celulas, { indice: 'campo_id', valor: id })) await borrarCelulaEnTransaccion(db, c.id, reloj)
     for (const p of await vigentes(db.potreros, { indice: 'campo_id', valor: id })) await borrar(db.potreros, p.id, reloj)
+    for (const x of await vigentes(db.contextos, { indice: 'campo_id', valor: id })) await borrar(db.contextos, x.id, reloj)
     await borrar(db.campos, id, reloj)
   })
 }

@@ -7,7 +7,8 @@ import { TABLAS, type HolosDB, type NombreTabla } from './db'
 import { relojDelSistema, type Reloj } from './registros'
 
 export const FORMATO_COPIA = 'holos-copia'
-export const VERSION_COPIA = 1
+/** 2: se agregó la tabla `contextos` (contexto holístico). Las copias de la versión 1 se leen igual. */
+export const VERSION_COPIA = 2
 
 export interface CopiaSeguridad {
   formato: typeof FORMATO_COPIA

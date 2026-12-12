@@ -92,35 +92,48 @@ export function MapaPantalla() {
   const prox = sel ? r?.proximos.find((x) => x.potrero_id === sel) : null
   const celP = p ? campo.celulas.find((c) => c.celula.id === p.celula_id) : null
 
-  return (
-    <div className="hoy-principal pantalla-mapa">
-      {dibujados.length > 0 ? (
-        <MapaCampo
-          potreros={enMapa}
-          urlTeselas={teselas}
-          seleccionado={sel}
-          alTocar={(id) => setSel(id === sel ? null : id)}
-          rodeo={rodeoEn}
-          alto="min(72vh, 720px)"
-          arribaDerecha={<>{dibujados.length}/{potreros.length}<span className="hud-texto-largo"> potreros dibujados</span></>}
-        />
-      ) : r ? (
-        <MapaEsquema
-          estados={r.estados}
-          rodeo={r.rodeo}
-          seleccionado={sel}
-          alTocar={(id) => setSel(id === sel ? null : id)}
-          alto={640}
-          arribaDerecha="Sin dibujos: esquema"
-        />
-      ) : (
-        <section className="mapa panel" style={{ minHeight: 420, display: 'grid', placeItems: 'center' }}>
-          <div className="secundario">Todavía no hay potreros dibujados en {campo.campo.nombre}.</div>
-        </section>
-      )}
+  // Datos de abajo del mapa: superficie dibujada y declarada, y cuánto hay en cada estado.
+  const haDibujo = potreros.reduce((t, x) => t + (x.superficie_calculada_ha ?? 0), 0)
+  const haDeclarada = potreros.reduce((t, x) => t + (x.superficie_declarada_ha ?? 0), 0)
+  const porEstado = new Map<string, { n: number; ha: number }>()
+  for (const x of r?.estados ?? []) {
+    const v = porEstado.get(x.estado) ?? { n: 0, ha: 0 }
+    porEstado.set(x.estado, { n: v.n + 1, ha: v.ha + x.superficie_ha })
+  }
+  const descansoMedio = (() => {
+    const ds = (r?.estados ?? []).filter((x) => x.dias_descanso != null && x.estado !== 'ocupado').map((x) => x.dias_descanso as number)
+    return ds.length ? ds.reduce((t, d) => t + d, 0) / ds.length : null
+  })()
 
-      <aside className="panel ficha">
-        {p ? (
+  return (
+    <div className="pantalla-mapa">
+      <div className="mapa-contenedor">
+        {dibujados.length > 0 ? (
+          <MapaCampo
+            potreros={enMapa}
+            urlTeselas={teselas}
+            seleccionado={sel}
+            alTocar={(id) => setSel(id === sel ? null : id)}
+            rodeo={rodeoEn}
+            alto="max(480px, calc(100vh - 150px))"
+            arribaDerecha={<>{dibujados.length}/{potreros.length}<span className="hud-texto-largo"> potreros dibujados</span></>}
+          />
+        ) : r ? (
+          <MapaEsquema
+            estados={r.estados}
+            rodeo={r.rodeo}
+            seleccionado={sel}
+            alTocar={(id) => setSel(id === sel ? null : id)}
+            alto={560}
+            arribaDerecha="Sin dibujos: esquema"
+          />
+        ) : (
+          <section className="mapa panel" style={{ minHeight: 420, display: 'grid', placeItems: 'center' }}>
+            <div className="secundario">Todavía no hay potreros dibujados en {campo.campo.nombre}.</div>
+          </section>
+        )}
+        {p && (
+          <aside className="panel ficha ficha-flotante">
           <>
             <div>
               <div className="etiqueta">{e ? ESTADOS[e.estado].nombre : celP ? `Otra célula: ${celP.celula.nombre}` : 'Sin célula'}</div>
@@ -170,44 +183,72 @@ export function MapaPantalla() {
               Cerrar ficha
             </button>
           </>
-        ) : (
-          <>
-            <h2>{campo.campo.nombre}</h2>
-            <div className="secundario">
-              {dibujados.length} de {potreros.length} potreros dibujados. Tocá un potrero para ver su ficha. El botón de la mira muestra dónde estás
-              (GPS).
-            </div>
-            <div className="etiqueta">Dibujos de los potreros</div>
-            <label className="boton boton-principal">
-              Importar de Google Earth (KML/KMZ)…
-              <input
-                type="file"
-                accept=".kml,.kmz,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz"
-                hidden
-                onChange={(ev) => {
-                  const f = ev.target.files?.[0]
-                  ev.target.value = ''
-                  if (f) void abrirArchivo(f)
-                }}
-              />
-            </label>
-            <div className="secundario">
-              En Google Earth: clic derecho sobre la carpeta de los potreros → "Guardar lugar como…" (KML o KMZ). También acepta GeoJSON.
-            </div>
-            {dibujados.length > 0 && (
-              <div className="acciones">
-                <button className="boton" onClick={() => descargar('kml')}>
-                  Exportar KML
-                </button>
-                <button className="boton" onClick={() => descargar('geojson')}>
-                  Exportar GeoJSON
-                </button>
-              </div>
-            )}
-            {mensaje && <div className={mensaje.tipo === 'ok' ? 'aviso-ok' : 'error'}>{mensaje.texto}</div>}
-          </>
+          </aside>
         )}
-      </aside>
+      </div>
+
+      <section className="panel seccion" aria-label="Datos del mapa">
+        <header>
+          <h2>{campo.campo.nombre}</h2>
+          <span className="secundario">Tocá un potrero para ver su ficha. La mira muestra dónde estás (GPS).</span>
+        </header>
+        <div className="datos-grid datos-mapa">
+          <Dato nombre="Potreros dibujados" valor={`${dibujados.length} de ${potreros.length}`} />
+          <Dato nombre="Superficie del dibujo" valor={numFijo(haDibujo)} unidad="ha" />
+          <Dato nombre="Superficie declarada" valor={haDeclarada > 0 ? numFijo(haDeclarada) : '—'} unidad="ha" />
+          {r && <Dato nombre="Carga de la célula" valor={num(r.resumen.carga)} unidad="EV/ha" />}
+          {r && <Dato nombre="Descanso promedio" valor={descansoMedio != null ? num(descansoMedio, 1) : '—'} unidad="d" />}
+          {r?.actual && <Dato nombre="Rodeo en" valor={r.actual.nombre} />}
+        </div>
+        {r && (
+          <div className="fila estados-mapa">
+            {(Object.keys(ESTADOS) as (keyof typeof ESTADOS)[])
+              .filter((k) => porEstado.has(k))
+              .map((k) => {
+                const v = porEstado.get(k)!
+                return (
+                  <span key={k} className="leyenda-item">
+                    <span className="cuadro" style={{ background: ESTADOS[k].color }} />
+                    {ESTADOS[k].nombre}: {v.n} ({numFijo(v.ha)} ha)
+                  </span>
+                )
+              })}
+          </div>
+        )}
+      </section>
+
+      <details className="panel desplegable" open={dibujados.length === 0}>
+        <summary>Importar o exportar los dibujos (Google Earth)</summary>
+        <div className="seccion">
+          <label className="boton boton-principal">
+            Importar de Google Earth (KML/KMZ)…
+            <input
+              type="file"
+              accept=".kml,.kmz,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz"
+              hidden
+              onChange={(ev) => {
+                const f = ev.target.files?.[0]
+                ev.target.value = ''
+                if (f) void abrirArchivo(f)
+              }}
+            />
+          </label>
+          <div className="secundario">
+            En Google Earth: clic derecho sobre la carpeta de los potreros → "Guardar lugar como…" (KML o KMZ). También acepta GeoJSON.
+          </div>
+          {dibujados.length > 0 && (
+            <div className="acciones">
+              <button className="boton" onClick={() => descargar('kml')}>
+                Exportar KML
+              </button>
+              <button className="boton" onClick={() => descargar('geojson')}>
+                Exportar GeoJSON
+              </button>
+            </div>
+          )}
+        </div>
+      </details>
+      {mensaje && <div className={mensaje.tipo === 'ok' ? 'aviso-ok' : 'error'}>{mensaje.texto}</div>}
 
       {lectura && (
         <Importar
@@ -220,6 +261,17 @@ export function MapaPantalla() {
           }}
         />
       )}
+    </div>
+  )
+}
+
+function Dato({ nombre, valor, unidad }: { nombre: string; valor: string; unidad?: string }) {
+  return (
+    <div className="dato">
+      <div className="secundario">{nombre}</div>
+      <div className="valor">
+        {valor} {unidad && <small>{unidad}</small>}
+      </div>
     </div>
   )
 }

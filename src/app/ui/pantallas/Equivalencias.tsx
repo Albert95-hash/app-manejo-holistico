@@ -7,6 +7,7 @@ import { aTexto, leerDecimal, num } from '../../formato'
 import {
   borrarEquivalencia,
   crearCategoria,
+  ACLARACION_ESTADO,
   estadosConocidos,
   exportarEquivalenciasCSV,
   guardarEquivalencia,
@@ -262,7 +263,7 @@ function FormFila({
           <input list="estados-tabla" value={estado} onChange={(e) => setEstado(e.target.value)} />
           <datalist id="estados-tabla">
             {estados.map((x) => (
-              <option key={x} value={x} />
+              <option key={x} value={x} label={ACLARACION_ESTADO[x] ? `${x} (${ACLARACION_ESTADO[x]})` : x} />
             ))}
           </datalist>
         </label>

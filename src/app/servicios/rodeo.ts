@@ -8,8 +8,21 @@ import { evRodeo, evUnitario } from '../../motor/comunes'
 import { claveNormalizada } from '../../motor/monitoreo'
 import type { CategoriaAnimal, ComposicionRodeo, EquivalenciaEV, EspecieAnimal, Mes, Plan } from '../../motor/tipos'
 
-/** Estados fisiológicos sugeridos (SPEC 5.2: lista editable; se suman los que haya en la tabla). */
-export const ESTADOS_BASE = ['mantenimiento', 'gestación', 'lactancia']
+/**
+ * Estados fisiológicos sugeridos (SPEC 5.2: lista editable; se suman los que haya en la tabla).
+ * Lista del autor (v1.3). "mantenimiento" es la vaca o la oveja vacía: se conserva la palabra porque
+ * es la que usan las tablas de equivalencias.
+ */
+export const ESTADOS_BASE = ['mantenimiento', 'preñada', 'parida', 'crecimiento', 'terminación']
+
+/** Aclaración que se muestra junto al estado en las listas. */
+export const ACLARACION_ESTADO: Record<string, string> = {
+  mantenimiento: 'vacía',
+  preñada: 'gestación',
+  parida: 'lactancia, con cría al pie',
+  crecimiento: 'recría',
+  terminación: 'engorde',
+}
 
 // ---------- Meses ----------
 

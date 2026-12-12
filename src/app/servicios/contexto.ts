@@ -9,6 +9,7 @@ import type {
   CategoriaAnimal,
   Celula,
   ComposicionRodeo,
+  EspecieAnimal,
   EventoEntrada,
   Evento,
   Fecha,
@@ -175,6 +176,19 @@ export function composicionMotor(ctx: Pick<ContextoPlan, 'composicion'>): FilaCo
 export function rodeoEnFecha(ctx: Pick<ContextoPlan, 'composicion' | 'plan'>, fecha: Fecha): { ev: number; cabezas: number } {
   const r = evRodeoEnFecha(composicionMotor(ctx), fecha, ctx.plan.fecha_fin)
   return { ev: r.ev, cabezas: r.cabezas }
+}
+
+/** Especies del rodeo en una fecha: las de las categorías con cabezas en el mes que rige (CM-06). */
+export function especiesEnFecha(ctx: Pick<ContextoPlan, 'composicion' | 'categorias' | 'plan'>, fecha: Fecha): EspecieAnimal[] {
+  const rige = evRodeoEnFecha(composicionMotor(ctx), fecha, ctx.plan.fecha_fin).mes_usado
+  const especie = new Map(ctx.categorias.map((c) => [c.id, c]))
+  const vistas = ctx.composicion
+    .filter((c) => c.mes === rige && c.cantidad > 0)
+    .map((c) => especie.get(c.categoria_id))
+    .filter((c): c is CategoriaAnimal => !!c)
+    .sort((a, b) => a.orden - b.orden)
+    .map((c) => c.especie)
+  return [...new Set(vistas)]
 }
 
 /** Nombre de cada potrero por id (para los textos de las alertas). */

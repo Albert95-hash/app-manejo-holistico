@@ -9,6 +9,7 @@ import type { ContextoPlan } from '../../servicios/contexto'
 import {
   completarEv,
   corregirEv,
+  ACLARACION_ESTADO,
   estadosConocidos,
   filasDelMes,
   guardarMes,
@@ -200,7 +201,7 @@ export function EditorRodeo({ ctx, irATabla }: { ctx: ContextoPlan; irATabla: ()
       </div>
       <datalist id="estados-fisiologicos">
         {estados.map((e) => (
-          <option key={e} value={e} />
+          <option key={e} value={e} label={ACLARACION_ESTADO[e] ? `${e} (${ACLARACION_ESTADO[e]})` : e} />
         ))}
       </datalist>
 

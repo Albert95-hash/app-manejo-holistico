@@ -1,38 +1,55 @@
-// Pantalla Hoy (SPEC 3.0, DISENO.md 4): mapa con HUD, ficha del rodeo, indicadores, próximos
-// movimientos y el botón Mover rodeo con las alertas.
-import { useEffect, useMemo, useState } from 'react'
+// Pantalla Hoy (SPEC 3.0, DISENO.md 4): esquema del campo o calendario cercano, ficha del rodeo,
+// indicadores, próximos movimientos y el botón Mover rodeo con las alertas. El mapa satelital
+// tiene su propia pantalla (Mapa).
+import { useMemo, useState, type ReactNode } from 'react'
+import { sumarDias } from '../../../motor/comunes'
+import type { EspecieAnimal } from '../../../motor/tipos'
 import { dias, instanteCorto, num, numFijo } from '../../formato'
+import { especiesEnFecha, periodosMotor, type ContextoPlan } from '../../servicios/contexto'
+import { eventosEntre, TIPOS_EVENTO } from '../../servicios/eventos'
 import { atrasado, resumenHoy } from '../../servicios/hoy'
 import { deshacerUltimoMovimiento } from '../../servicios/movimientos'
 import type { Pantalla } from '../App'
-import { MapaCampo, type PotreroEnMapa } from '../componentes/MapaCampo'
+import { Calendario } from '../componentes/Calendario'
+import { MuestraTrazo } from '../componentes/EditorEventos'
 import { MapaEsquema } from '../componentes/MapaEsquema'
-import { TESELAS_POR_DEFECTO, urlTeselas } from '../../servicios/mapa'
 import { MoverRodeo } from '../componentes/MoverRodeo'
+import { PuntoColor } from '../componentes/SelectorCelula'
 import { colorTasa, ESTADOS, nombreTasa } from '../estados'
 import { useHolos } from '../estado'
 import { Flecha } from '../iconos'
+
+type Vista = 'esquema' | 'calendario'
+const CLAVE_VISTA = 'holos.vista-hoy'
+
+const ESPECIES: Record<EspecieAnimal, string> = { bovino: 'bovinos', ovino: 'ovinos', equino: 'equinos', porcino: 'porcinos', ave: 'aves', otro: 'otros' }
+
+function leerVista(): Vista {
+  try {
+    return localStorage.getItem(CLAVE_VISTA) === 'calendario' ? 'calendario' : 'esquema'
+  } catch {
+    return 'esquema'
+  }
+}
 
 export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
   const { db, ctx, instante, recargar } = useHolos()
   const [moviendo, setMoviendo] = useState(false)
   const [seleccionado, setSeleccionado] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [vista, setVistaEstado] = useState<Vista>(leerVista)
   const r = useMemo(() => (ctx ? resumenHoy(ctx, instante) : null), [ctx, instante])
-  const [teselas, setTeselas] = useState(TESELAS_POR_DEFECTO)
-  useEffect(() => {
-    void urlTeselas(db).then(setTeselas)
-  }, [db])
-  // Mapa satelital si todos los potreros del plan están dibujados; si no, el esquema.
-  const enMapa = useMemo((): PotreroEnMapa[] | null => {
-    if (!ctx || !r) return null
-    const lista = r.estados.map((e) => {
-      const g = ctx.filas.find((x) => x.potrero.id === e.potrero_id)?.potrero.geometria
-      return g ? { id: e.potrero_id, nombre: e.nombre, geometria: g, superficie_ha: e.superficie_ha, estado: e.estado, tp_min: e.tp_min, tp_max: e.tp_max } : null
-    })
-    return lista.length > 0 && lista.every(Boolean) ? (lista as PotreroEnMapa[]) : null
-  }, [ctx, r])
+  const especies = useMemo(() => (ctx ? especiesEnFecha(ctx, instante.fecha) : []), [ctx, instante.fecha])
   if (!ctx || !r) return null
+
+  const setVista = (v: Vista) => {
+    setVistaEstado(v)
+    try {
+      localStorage.setItem(CLAVE_VISTA, v)
+    } catch {
+      // Sin almacenamiento: la elección dura hasta cerrar la app.
+    }
+  }
 
   const actual = r.actual
   const diaDelPlan =
@@ -41,6 +58,12 @@ export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
   const pasado = atrasado(r, instante)
   const avance = actual?.dias_planificados ? Math.min(1, actual.dias_transcurridos / actual.dias_planificados) : 0
   const elegido = seleccionado ? r.estados.find((e) => e.potrero_id === seleccionado) : null
+  const rodeoTexto = {
+    celula: ctx.celula,
+    rodeo: r.rodeo,
+    cabezas: r.resumen.cabezas,
+    especies: especies.map((e) => ESPECIES[e]).join(' y '),
+  }
 
   // Escala de recuperación: de 0 a 1,25 × TR máx.
   const topeEscala = Math.max(r.tr_max * 1.25, (r.descanso_proximo?.dias ?? 0) * 1.05, 1)
@@ -56,26 +79,31 @@ export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
     }
   }
 
+  const selector = (
+    <div className="segmentado vista-hoy" role="group" aria-label="Vista">
+      <button aria-pressed={vista === 'esquema'} onClick={() => setVista('esquema')}>
+        Esquema
+      </button>
+      <button aria-pressed={vista === 'calendario'} onClick={() => setVista('calendario')}>
+        Calendario
+      </button>
+    </div>
+  )
+
   return (
     <div className="fila">
       <div className="hoy-principal" style={{ flex: '1 1 100%' }}>
-        {enMapa ? (
-          <MapaCampo
-            potreros={enMapa}
-            urlTeselas={teselas}
-            seleccionado={seleccionado}
-            alTocar={(id) => setSeleccionado(id === seleccionado ? null : id)}
-            rodeo={r.actual ? { potrero_id: r.actual.potrero_id, nombre: r.rodeo } : null}
-            arribaDerecha={diaDelPlan}
-          />
-        ) : (
+        {vista === 'esquema' ? (
           <MapaEsquema
             estados={r.estados}
             rodeo={r.rodeo}
             seleccionado={seleccionado}
             alTocar={(id) => setSeleccionado(id === seleccionado ? null : id)}
+            arribaIzquierda={selector}
             arribaDerecha={diaDelPlan}
           />
+        ) : (
+          <CalendarioCercano ctx={ctx} selector={selector} arribaDerecha={diaDelPlan} />
         )}
 
         <aside className="panel ficha">
@@ -89,14 +117,14 @@ export function Hoy({ ir }: { ir: (p: Pantalla) => void }) {
               tpMin={elegido.tp_min}
               tpMax={elegido.tp_max}
               proxima={r.proximos.find((p) => p.potrero_id === elegido.potrero_id)?.entrada ?? null}
+              rodeo={<LineaRodeo {...rodeoTexto} />}
+              ocupado={elegido.estado === 'ocupado'}
               cerrar={() => setSeleccionado(null)}
             />
           ) : (
             <>
               <div>
-                <div className="etiqueta">
-                  Rodeo {r.rodeo} · {num(r.resumen.cabezas, 0)} cabezas
-                </div>
+                <LineaRodeo {...rodeoTexto} />
                 <h1>{actual ? actual.nombre : 'Sin entrar a un potrero'}</h1>
                 {actual && (
                   <div className="secundario">
@@ -245,7 +273,76 @@ function Dato({ nombre, valor, unidad }: { nombre: string; valor: string; unidad
   )
 }
 
-/** SPEC 3.1 — Ficha del potrero (versión reducida hasta que esté el mapa). */
+/** Célula, rodeo, cabezas y especie: "● Célula 1 · Rodeo R1 · 190 cabezas · bovinos". */
+function LineaRodeo(p: { celula: ContextoPlan['celula']; rodeo: string; cabezas: number; especies: string }) {
+  return (
+    <div className="etiqueta linea-rodeo">
+      <PuntoColor color={p.celula.color} />
+      <span>
+        {p.celula.nombre} · Rodeo {p.rodeo} · {num(p.cabezas, 0)} cabezas{p.especies && ` · ${p.especies}`}
+      </span>
+    </div>
+  )
+}
+
+/** Calendario de dos semanas atrás a dos meses y medio adelante, con los eventos del campo. */
+function CalendarioCercano({ ctx, selector, arribaDerecha }: { ctx: ContextoPlan; selector: ReactNode; arribaDerecha: ReactNode }) {
+  const { instante } = useHolos()
+  const ini = ctx.plan.fecha_inicio
+  const fin = ctx.plan.fecha_fin
+  let desde = sumarDias({ fecha: instante.fecha, turno: 'AM' }, -14).fecha
+  if (desde < ini) desde = ini
+  let hasta = sumarDias({ fecha: desde, turno: 'AM' }, 89).fecha
+  if (hasta > fin) {
+    hasta = fin
+    const atras = sumarDias({ fecha: fin, turno: 'AM' }, -89).fecha
+    desde = atras < ini ? ini : atras
+  }
+  const tipos = [...new Set(eventosEntre(ctx.eventos, desde, hasta).map((e) => e.tipo))]
+  return (
+    <section className="mapa vista-calendario" aria-label="Calendario cercano">
+      <div className="hud-fila">
+        {selector}
+        <div className="hud">{arribaDerecha}</div>
+      </div>
+      <Calendario
+        potreros={ctx.filas.filter((f) => f.pp.incluido).map((f) => ({ id: f.potrero.id, nombre: f.potrero.nombre }))}
+        periodos={periodosMotor(ctx)}
+        reales={ctx.movimientos.map((m) => ({
+          potrero_id: m.potrero_id,
+          entrada: { fecha: m.fecha_entrada, turno: m.turno_entrada },
+          salida: m.fecha_salida && m.turno_salida ? { fecha: m.fecha_salida, turno: m.turno_salida } : null,
+        }))}
+        inicio={desde}
+        fin={hasta}
+        hoy={instante}
+        eventos={ctx.eventos}
+        escala={6}
+      />
+      <div className="fila secundario leyenda-calendario">
+        <span className="leyenda-item">
+          <span className="cuadro" style={{ background: 'var(--corta)' }} /> Vuelta corta
+        </span>
+        <span className="leyenda-item">
+          <span className="cuadro" style={{ background: 'var(--larga)' }} /> Vuelta larga
+        </span>
+        <span className="leyenda-item">
+          <span className="cuadro" style={{ background: 'var(--text)', height: 5 }} /> Real
+        </span>
+        <span className="leyenda-item">
+          <span className="cuadro" style={{ background: 'var(--rojo)', width: 3 }} /> Hoy
+        </span>
+        {tipos.map((t) => (
+          <span key={t} className="leyenda-item">
+            <MuestraTrazo tipo={t} /> {TIPOS_EVENTO[t].nombre}
+          </span>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** SPEC 3.1 — Ficha del potrero. */
 function FichaPotrero(p: {
   nombre: string
   sup: number
@@ -255,6 +352,8 @@ function FichaPotrero(p: {
   tpMin: number | null
   tpMax: number | null
   proxima: { fecha: string; turno: 'AM' | 'PM' } | null
+  rodeo: ReactNode
+  ocupado: boolean
   cerrar: () => void
 }) {
   return (
@@ -263,6 +362,10 @@ function FichaPotrero(p: {
         <div className="etiqueta">Potrero · {p.estado}</div>
         <h1>{p.nombre}</h1>
         <div className="secundario">{numFijo(p.sup)} ha</div>
+      </div>
+      <div className="caja-rodeo">
+        <div className="secundario">{p.ocupado ? 'Ahora está el rodeo' : 'Rodeo de la célula'}</div>
+        {p.rodeo}
       </div>
       <div className="datos-grid">
         <Dato nombre="TP mínimo" valor={p.tpMin != null ? num(p.tpMin, 1) : '—'} unidad="d" />
